@@ -154,12 +154,15 @@ export function InsightLine({ i, kid }: { i: Insight; kid: boolean }) {
 /** Every channel note for a concept. */
 export function ChannelNotes({ id, kid }: { id: ConceptId; kid: boolean }) {
   const list = insightsFor(id);
+  const [all, setAll] = useState(false);
   if (!list.length) return null;
+  const shown = all ? list : list.slice(0, 6);
   return (
     <div className="from-channel" style={{ marginTop: 10 }}>
       <div className="fc-label">From the channel</div>
       <div className="muted small" style={{ marginBottom: 6 }}>Points Daniel makes in his videos, in our words. Each link opens the video at that moment.</div>
-      {list.map((i, n) => <InsightLine key={n} i={i} kid={kid} />)}
+      {shown.map((i, n) => <InsightLine key={n} i={i} kid={kid} />)}
+      {list.length > shown.length && <button className="btn small ghost" style={{ marginTop: 6 }} onClick={() => setAll(true)}>Show all {list.length} notes</button>}
     </div>
   );
 }

@@ -9,14 +9,18 @@
    "start": 3640
   },
   {
-   "videoId": "hwNRNDcLU0s",
-   "start": 445
+   "videoId": "-hquZ2ZKcXM",
+   "start": 1075
   }
  ],
  "position": [
   {
    "videoId": "1jo17-hzVXM",
    "start": 925
+  },
+  {
+   "videoId": "v9m0Mm3cmQ8",
+   "start": 595
   },
   {
    "videoId": "HUXIQo9_xnM",
@@ -38,16 +42,16 @@
    "start": 85
   },
   {
+   "videoId": "wgDemA5a0ug",
+   "start": 1150
+  },
+  {
    "videoId": "-x69-ZoCMOA",
    "start": 1990
   },
   {
    "videoId": "0aP9vf5Rxsk",
    "start": 40
-  },
-  {
-   "videoId": "5JBjn9Hyexg",
-   "start": 685
   }
  ],
  "limping": [
@@ -60,16 +64,20 @@
    "start": 0
   },
   {
+   "videoId": "UxV1j6cS7NY",
+   "start": 0
+  },
+  {
+   "videoId": "wx8hX_pOHfQ",
+   "start": 655
+  },
+  {
    "videoId": "AnXV49ie44Y",
    "start": 100
   },
   {
    "videoId": "gFDbV-zI-8A",
    "start": 595
-  },
-  {
-   "videoId": "fSu-ViiWPY8",
-   "start": 160
   }
  ],
  "blind-defense": [
@@ -114,19 +122,27 @@
  ],
  "pot-odds": [
   {
+   "videoId": "Zi-Fy9A6D9Y",
+   "start": 460
+  },
+  {
    "videoId": "q1kpc3VlI6o",
    "start": 4195
   },
   {
-   "videoId": "F2IM5FQYIpQ",
-   "start": 5005
+   "videoId": "QDLV4BPL6QQ",
+   "start": 820
   },
   {
-   "videoId": "U6Fk93Fg_bE",
-   "start": 130
+   "videoId": "F2IM5FQYIpQ",
+   "start": 5005
   }
  ],
  "ranges": [
+  {
+   "videoId": "o3P7GRJgFhU",
+   "start": 895
+  },
   {
    "videoId": "f7rLc7mx000",
    "start": 430
@@ -136,12 +152,12 @@
    "start": 5905
   },
   {
-   "videoId": "cuAUHJ9Qtug",
-   "start": 745
+   "videoId": "Ore6SvNw490",
+   "start": 1030
   },
   {
-   "videoId": "0fkSg3tRKPI",
-   "start": 2065
+   "videoId": "cuAUHJ9Qtug",
+   "start": 745
   }
  ],
  "range-advantage": [
@@ -170,6 +186,10 @@
   {
    "videoId": "Ubo-PNlkTnY",
    "start": 3235
+  },
+  {
+   "videoId": "wx8hX_pOHfQ",
+   "start": 1135
   }
  ],
  "bet-sizing": [
@@ -182,12 +202,12 @@
    "start": 295
   },
   {
-   "videoId": "1RnCdUs1lGs",
-   "start": 3385
+   "videoId": "-hquZ2ZKcXM",
+   "start": 460
   },
   {
-   "videoId": "1hk8RpZN1-o",
-   "start": 3325
+   "videoId": "1RnCdUs1lGs",
+   "start": 3385
   }
  ],
  "value-betting": [
@@ -212,8 +232,8 @@
    "start": 610
   },
   {
-   "videoId": "qEu1CHUFC_U",
-   "start": 595
+   "videoId": "pQ0VBqsI__E",
+   "start": 2965
   }
  ],
  "semi-bluff": [
@@ -262,6 +282,10 @@
  ],
  "blockers": [
   {
+   "videoId": "SEuVHoiMZAk",
+   "start": 850
+  },
+  {
    "videoId": "83DO-5LwySE",
    "start": 595
   },
@@ -274,8 +298,8 @@
    "start": 130
   },
   {
-   "videoId": "n_j89bYzXNM",
-   "start": 1045
+   "videoId": "uHyvrdyjOJ8",
+   "start": 760
   }
  ],
  "overbets": [
@@ -310,16 +334,20 @@
    "start": 745
   },
   {
+   "videoId": "iPByaVUKI90",
+   "start": 70
+  },
+  {
    "videoId": "F2IM5FQYIpQ",
    "start": 940
   },
   {
-   "videoId": "-3UB6uzTwKM",
-   "start": 2950
+   "videoId": "ZVaJjhW5-yE",
+   "start": 160
   },
   {
-   "videoId": "0fkSg3tRKPI",
-   "start": 1210
+   "videoId": "-3UB6uzTwKM",
+   "start": 2950
   }
  ],
  "check-raise": [
@@ -328,16 +356,16 @@
    "start": 10
   },
   {
+   "videoId": "Gzro8oDuHk4",
+   "start": 25
+  },
+  {
+   "videoId": "pQ0VBqsI__E",
+   "start": 3400
+  },
+  {
    "videoId": "g3ns5VQ_XTo",
    "start": 340
-  },
-  {
-   "videoId": "0sZZYrZeug0",
-   "start": 3985
-  },
-  {
-   "videoId": "cGYl8Q3dXx8",
-   "start": 430
   }
  ],
  "big-hands": [
@@ -378,19 +406,23 @@
    "start": 820
   },
   {
+   "videoId": "PM4QBiJVl7g",
+   "start": 235
+  },
+  {
    "videoId": "fZ3434Yquwg",
    "start": 550
   },
   {
    "videoId": "dUNzlXIdqrI",
    "start": 505
-  },
-  {
-   "videoId": "v2xbDopoDX0",
-   "start": 730
   }
  ],
  "short-stack": [
+  {
+   "videoId": "Zi-Fy9A6D9Y",
+   "start": 925
+  },
   {
    "videoId": "kCXGj4MobkA",
    "start": 730
@@ -405,6 +437,10 @@
   }
  ],
  "tournament-stages": [
+  {
+   "videoId": "-hquZ2ZKcXM",
+   "start": 0
+  },
   {
    "videoId": "BXf02mPDOMc",
    "start": 25
@@ -422,6 +458,10 @@
   {
    "videoId": "U5bXE0McJh0",
    "start": 0
+  },
+  {
+   "videoId": "h5azci4-TL8",
+   "start": 1855
   },
   {
    "videoId": "0aP9vf5Rxsk",
@@ -494,11 +534,15 @@
    "start": 2425
   },
   {
-   "videoId": "EGiMLVoopGo",
-   "start": 1315
+   "videoId": "1kzuI2j1ir4",
+   "start": 1105
   }
  ],
  "heads-up": [
+  {
+   "videoId": "ldxWGbOuztE",
+   "start": 340
+  },
   {
    "videoId": "41p_Dc003HQ",
    "start": 925
@@ -539,16 +583,16 @@
  "multiway": [],
  "player-types": [
   {
+   "videoId": "q5fxNPYg8WY",
+   "start": 655
+  },
+  {
    "videoId": "Ml5VKWKEpAk",
    "start": 295
   },
   {
    "videoId": "1hk8RpZN1-o",
    "start": 310
-  },
-  {
-   "videoId": "U6Fk93Fg_bE",
-   "start": 1015
   }
  ],
  "limit-basics": [
@@ -563,6 +607,10 @@
   {
    "videoId": "ItFvKngSeWI",
    "start": 430
+  },
+  {
+   "videoId": "x8FLNNPUdb0",
+   "start": 1225
   }
  ],
  "limit-three-bet": [

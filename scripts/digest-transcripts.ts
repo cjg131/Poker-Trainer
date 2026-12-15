@@ -1,0 +1,78 @@
+/**
+ * Builds a reading digest of every downloaded transcript, so each video on the
+ * channel can be read for hand breakdowns and teaching points without reading
+ * hours of table chatter.
+ *
+ * For each video the transcript is cut into 60-second windows. A window is kept
+ * when it sounds like strategy: it scores on the teaching words used by the
+ * miner (because, range, equity, fold, raise...) plus hand-description words
+ * (flop, pocket, suited, big blinds...). Long videos keep more windows than
+ * short ones, and every video with any strategy talk keeps at least one window,
+ * so no video is skipped. Output is split into batches of about equal size in
+ * transcripts/_digest/ (local study material, never committed).
+ *
+ * Usage: npx vite-node scripts/digest-transcripts.ts [batches=16]
+ */
+import { readdirSync, readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { parseTxt, scoreText, TEACHING_WORDS } from './transcript-lib';
+
+const DIR = 'transcripts';
+const OUT = join(DIR, '_digest');
+const HAND_WORDS = [
+  'flop', 'turn', 'river', 'pocket', 'suited', 'big blind', 'small blind', 'button', 'cutoff', 'under the gun',
+  'all in', 'shove', 'three bet', '3-bet', 'check raise', 'pot', 'nuts', 'set', 'two pair', 'flush', 'straight',
+  'kicker', 'chips', 'stack', 'range', 'bluff', 'value', 'i have', 'he has', 'i raise', 'i call', 'i fold',
+];
+
+function gameOfTitle(title: string): string {
+  if (/stud|razz|2-7|deuce|triple draw|badugi|horse|dealer.?s choice|omaha 8|o8|hi.?lo|big o|mixed/i.test(title)) return 'other';
+  if (/\bplo\b|omaha/i.test(title)) return 'plo';
+  if (/limit hold/i.test(title) && !/no.?limit/i.test(title)) return 'limit-holdem';
+  return 'holdem';
+}
+
+const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+function digest(id: string, title: string): { text: string; words: number } | null {
+  const lines = parseTxt(readFileSync(join(DIR, `${id}.txt`), 'utf8'));
+  if (!lines.length) return null;
+  const end = lines[lines.length - 1].t;
+  const wins: { start: number; text: string; score: number }[] = [];
+  for (let s = 0; s <= end; s += 60) {
+    const text = lines.filter((l) => l.t >= s && l.t < s + 60).map((l) => l.text).join(' ').replace(/\[music\]|\[applause\]/g, '').trim();
+    const words = text.split(/\s+/).length;
+    if (words < 40) continue;
+    const score = (scoreText(text, TEACHING_WORDS) + scoreText(text, HAND_WORDS)) / Math.sqrt(words);
+    wins.push({ start: s, text, score });
+  }
+  if (!wins.length) return null;
+  const keep = Math.min(14, Math.max(2, Math.ceil(end / 420)));
+  const best = wins.filter((w) => w.score >= 1.2).sort((a, b) => b.score - a.score).slice(0, keep);
+  if (!best.length) best.push(wins.sort((a, b) => b.score - a.score)[0]);
+  best.sort((a, b) => a.start - b.start);
+  const body = best.map((w) => `[${fmt(w.start)} = ${w.start}s] ${w.text}`).join('\n');
+  return { text: `### ${id} | ${gameOfTitle(title)} | ${title} | length ${fmt(end)}\n${body}\n`, words: body.split(/\s+/).length };
+}
+
+function main() {
+  const batches = Number(process.argv[2] ?? 16);
+  const titles = new Map((JSON.parse(readFileSync('src/content/channel.json', 'utf8')) as [string, number, string][]).map(([id, , t]) => [id, t]));
+  const ids = readdirSync(DIR).filter((f) => /^[\w-]{11}\.txt$/.test(f)).map((f) => f.slice(0, 11));
+  const docs = ids.map((id) => ({ id, d: digest(id, titles.get(id) ?? '(untitled)') })).filter((x) => x.d) as { id: string; d: { text: string; words: number } }[];
+  const total = docs.reduce((a, x) => a + x.d.words, 0);
+  rmSync(OUT, { recursive: true, force: true });
+  mkdirSync(OUT, { recursive: true });
+  const per = total / batches;
+  let n = 0, acc = 0, buf: string[] = [];
+  const flush = () => { if (buf.length) writeFileSync(join(OUT, `batch-${String(++n).padStart(2, '0')}.txt`), buf.join('\n')); buf = []; acc = 0; };
+  for (const x of docs) {
+    buf.push(x.d.text);
+    acc += x.d.words;
+    if (acc >= per && n < batches - 1) flush();
+  }
+  flush();
+  console.log(`Digested ${docs.length} of ${ids.length} transcripts, ${total} words, into ${n} batches of about ${Math.round(per)} words.`);
+}
+
+main();

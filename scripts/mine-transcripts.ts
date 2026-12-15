@@ -14,19 +14,14 @@
 import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { CONCEPTS } from '../src/content/concepts';
-import { parseTxt, scoreText } from './transcript-lib';
+import { parseTxt, scoreText, TEACHING_WORDS } from './transcript-lib';
+export { TEACHING_WORDS };
 
 const DIR = 'transcripts';
 const OUT = join(DIR, '_mined');
 const WINDOW = 60;
 const STEP = 20;
 
-export const TEACHING_WORDS = [
-  'because', 'the reason', 'you want to', 'you have to', 'you need to', 'the key', 'the idea', 'the problem',
-  'mistake', 'think about', 'what i', 'my range', 'your range', 'his range', 'their range', 'equity', 'blocker',
-  'value', 'bluff', 'fold', 'call', 'raise', 'position', 'sizing', 'odds', 'stack', 'big blinds', 'flop', 'turn', 'river',
-  'should', 'would', 'strategy', 'exploit', 'solver', 'gto', 'lesson', 'tip', 'rule',
-];
 
 export function teachingDensity(text: string): number {
   const words = text.split(/\s+/).length || 1;

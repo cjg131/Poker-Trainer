@@ -50,3 +50,11 @@ export function scoreText(text: string, keywords: string[]): number {
   return score;
 }
 
+
+/** Words that mark a passage as teaching rather than chatter (shared by the miner and the digest). */
+export const TEACHING_WORDS = [
+  'because', 'the reason', 'you want to', 'you have to', 'you need to', 'the key', 'the idea', 'the problem',
+  'mistake', 'think about', 'what i', 'my range', 'your range', 'his range', 'their range', 'equity', 'blocker',
+  'value', 'bluff', 'fold', 'call', 'raise', 'position', 'sizing', 'odds', 'stack', 'big blinds', 'flop', 'turn', 'river',
+  'should', 'would', 'strategy', 'exploit', 'solver', 'gto', 'lesson', 'tip', 'rule',
+];
