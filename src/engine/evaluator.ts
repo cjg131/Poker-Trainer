@@ -133,3 +133,25 @@ export function describeScore(score: number): string {
 }
 
 export const describeHand = (cards: readonly Card[]): string => describeScore(evaluate(cards));
+
+/**
+ * Omaha hand value: the best five-card hand using exactly two hole cards and
+ * exactly three board cards. Why a separate function: in Omaha four hearts on
+ * the board plus one heart in your hand is NOT a flush, but the hold'em
+ * evaluator (best five of all seven) would call it one.
+ */
+export function evaluateOmaha(hole: readonly Card[], board: readonly Card[]): number {
+  if (board.length < 3) return evaluate(hole.slice(0, 2));
+  let best = -1;
+  const h = hole.length, b = board.length;
+  const five: Card[] = [0, 0, 0, 0, 0] as unknown as Card[];
+  for (let i = 0; i < h; i++) for (let j = i + 1; j < h; j++) {
+    five[0] = hole[i]; five[1] = hole[j];
+    for (let x = 0; x < b; x++) for (let y = x + 1; y < b; y++) for (let z = y + 1; z < b; z++) {
+      five[2] = board[x]; five[3] = board[y]; five[4] = board[z];
+      const v = evaluate(five);
+      if (v > best) best = v;
+    }
+  }
+  return best;
+}

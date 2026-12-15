@@ -146,3 +146,6 @@ label.field { display: grid; gap: 6px; font-size: 14px; }
 .insight a { white-space: nowrap; }
 .from-channel { margin-top: 6px; padding: 6px 8px; border-left: 3px solid var(--gold, #d4a72c); background: rgba(212, 167, 44, 0.08); border-radius: 4px; }
 .from-channel .insight { display: inline; }
+/* Omaha: four hole cards overlap at the seats so they fit the same space as two. */
+.seat .hole.four .cards { gap: 0; }
+.seat .hole.four .pcard + .pcard { margin-left: -14px; }

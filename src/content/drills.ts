@@ -1,5 +1,5 @@
 import { Card, cardToString, fullDeck, RANK_NAMES, combosForClass, rankOf, SUIT_NAMES, suitOf } from '../engine/cards';
-import { evaluate, describeScore } from '../engine/evaluator';
+import { evaluate, evaluateOmaha, describeScore } from '../engine/evaluator';
 import { analyzeDraws } from '../engine/features';
 import { openRange, shoveRange, PREFLOP_ORDER, rangePercent } from '../engine/ranges';
 import { Rng, shuffle } from '../engine/rng';
@@ -83,6 +83,39 @@ export const DRILLS: Drill[] = [
       const others = shuffle(all.filter((x) => x !== name), rng).slice(0, 3);
       const opts = shuffleOptions(rng, [all[correct], ...others], 0);
       return { prompt: 'What is your best hand?', cards: s(cards.slice(0, 2)), board: s(cards.slice(2)), ...opts, explain: describeScore(sc) + '.' };
+    },
+  },
+  {
+    id: 'omaha-name-hand', title: 'Omaha: name that hand', blurb: 'Four cards, use exactly two. What do you really have?', tracks: ['kid', 'teen', 'adult'], concept: 'plo-basics',
+    make: (rng) => {
+      // Half the boards are built to trap hold'em habits: four of a suit, or two pairs on the board.
+      let hole: Card[], board: Card[];
+      const trap = rng();
+      if (trap < 0.25) {
+        const suit = Math.floor(rng() * 4);
+        const suited = shuffle(fullDeck().filter((c) => suitOf(c) === suit), rng);
+        board = [...suited.slice(0, 4), ...deal(rng, 1, suited.slice(0, 4))];
+        const oneOfSuit = suited[4];
+        hole = [oneOfSuit, ...deal(rng, 3, [...board, ...suited])];
+      } else if (trap < 0.45) {
+        const ranks = shuffle([...Array(13).keys()], rng).slice(0, 3);
+        const d = shuffle(fullDeck(), rng);
+        const two = (r: number) => d.filter((c) => rankOf(c) === r).slice(0, 2);
+        board = [...two(ranks[0]), ...two(ranks[1]), d.find((c) => rankOf(c) === ranks[2])!];
+        hole = deal(rng, 4, board);
+      } else {
+        const cards = deal(rng, 9);
+        hole = cards.slice(0, 4); board = cards.slice(4);
+      }
+      const sc = evaluateOmaha(hole, board);
+      const name = describeScore(sc).split(',')[0].replace(/^Pair of .*/, 'One pair').replace(/^.* high$/, 'High card').replace(/^Royal flush$/, 'Straight flush');
+      const all = ['High card', 'One pair', 'Two pair', 'Three of a kind', 'Straight', 'Flush', 'Full house', 'Four of a kind', 'Straight flush'];
+      const holdem = describeScore(evaluate([...hole, ...board])).split(',')[0].replace(/^Pair of .*/, 'One pair').replace(/^.* high$/, 'High card').replace(/^Royal flush$/, 'Straight flush');
+      // Always offer the answer hold'em habits would give, so the trap is a real choice.
+      const others = shuffle(all.filter((x) => x !== name && x !== holdem), rng).slice(0, holdem !== name ? 2 : 3);
+      const opts = shuffleOptions(rng, [name, ...(holdem !== name ? [holdem] : []), ...others], 0);
+      const trapText = holdem !== name ? ` Using all your cards like hold'em would say ${holdem.toLowerCase()}, but Omaha needs exactly two from your hand and three from the board.` : '';
+      return { prompt: 'Omaha: what is your best hand?', cards: s(hole), board: s(board), ...opts, explain: describeScore(sc) + '.' + trapText };
     },
   },
   {

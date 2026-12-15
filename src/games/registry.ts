@@ -1,5 +1,5 @@
 /**
- * Game registry. No-limit and limit hold'em are live. Every other game Daniel teaches is listed
+ * Game registry. No-limit hold'em, limit hold'em and pot-limit Omaha are live. Every other game Daniel teaches is listed
  * with its how-to-play video so it can be plugged in later: a new game adds
  * an engine (like src/engine/holdem.ts), a coach, and flips status to 'ready'.
  * The profile, lesson, drill and video systems are game-agnostic already.
@@ -17,7 +17,7 @@ export interface GameInfo {
 export const GAMES: GameInfo[] = [
   { id: 'nlhe', name: "No-limit Texas Hold'em", family: 'flop', status: 'ready', summary: 'Two hole cards, five on the board, bet any amount. Cash games and tournaments.' },
   { id: 'limit-holdem', name: "Limit Hold'em", family: 'flop', status: 'ready', videoId: '-cu4kQhARJI', summary: 'Same cards as no-limit, fixed bet sizes. Rewards tight, value-heavy play.' },
-  { id: 'plo', name: 'Pot-Limit Omaha', family: 'flop', status: 'planned', videoId: 'J1LodFZtAKM', summary: 'Four hole cards, must use exactly two. Big draws, big pots.' },
+  { id: 'plo', name: 'Pot-Limit Omaha', family: 'flop', status: 'ready', videoId: 'J1LodFZtAKM', summary: 'Four hole cards, must use exactly two. Big draws, big pots.' },
   { id: 'o8', name: 'Omaha Hi-Lo', family: 'flop', status: 'planned', videoId: 'o4xGWex4lms', summary: 'Omaha with the pot split between the best high and the best qualifying low.' },
   { id: 'stud', name: 'Seven Card Stud', family: 'stud', status: 'planned', videoId: 'uH4cxjbdokM', summary: 'No board. Some of your cards are face up; read what opponents show.' },
   { id: 'stud8', name: 'Stud Hi-Lo', family: 'stud', status: 'planned', videoId: 'uiLYZt34nx4', summary: 'Seven card stud split between high and low.' },

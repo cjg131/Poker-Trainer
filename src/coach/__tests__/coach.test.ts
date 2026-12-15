@@ -117,3 +117,88 @@ describe('limit coaching', () => {
     expect(text).not.toMatch(/% of the pot|shove|push\/fold/i);
   });
 });
+
+describe('Omaha coaching', () => {
+  /** Pot-limit Omaha table: holes listed by seat, four cards each. */
+  function ploTable(holes: string[], board: string, heroIdx: number): HandState {
+    const n = holes.length;
+    const hs = holes.map(parseCards);
+    const deck: Card[] = [];
+    for (let r = 0; r < 4; r++) for (let k = 1; k <= n; k++) deck.push(hs[k % n][r]);
+    return startHand({
+      players: holes.map((_, i) => ({ id: `p${i}`, name: `P${i}`, stack: 200, isHero: i === heroIdx })),
+      button: 0, sb: 1, bb: 2, seed: 1, presetDeck: deck.concat(parseCards(board)), structure: 'pot-limit', variant: 'omaha',
+    });
+  }
+  const P = ['2c7d9hKs', '3c8d4h5s', '2d6c9cJh', 'AhAsKhKs', '3d4c8hQs', '5c6d7hTc'];
+
+  it('folding aces double suited first in is a mistake', () => {
+    const s = ploTable(P, '2h3h4h5h6h', 3);
+    expect(reviewDecision(s, 3, { type: 'fold' }, { tournament: false, trials: 200 }).verdict).toBe('mistake');
+  });
+
+  it('raising junk from early position is flagged as too loose', () => {
+    const holes = P.slice(); holes[3] = 'Ks7d4h2c';
+    const s = ploTable(holes, '2h3h4h5h6h', 3);
+    const r = reviewDecision(s, 3, { type: 'raise', to: 7 }, { tournament: false, trials: 200 });
+    expect(r.verdict).toBe('mistake');
+    expect(r.concepts).toContain('plo-starting-hands');
+  });
+
+  it('folding a good hand to a re-raise in position is a mistake', () => {
+    // Button (seat 0) raises with a strong run, the big blind re-raises.
+    const holes = ['KhQsJh9s', '3c8d4h5s', '2d6c9cJs', '2h7c9dKd', '3d4c8hQd', '5c6d7cTc'];
+    let s = ploTable(holes, '2s3s4s5c6s', 0);
+    s = playActions(s, [{ type: 'fold' }, { type: 'fold' }, { type: 'fold' }, { type: 'raise', to: 7 }, { type: 'fold' }, { type: 'raise', to: 24 }]);
+    expect(s.toAct).toBe(0);
+    const r = reviewDecision(s, 0, { type: 'fold' }, { tournament: false, trials: 200 });
+    expect(r.verdict).toBe('mistake');
+    expect(r.concepts).toContain('plo-position');
+  });
+
+  it('checking a set on a wet flop says to bet it', () => {
+    let s = ploTable(['8c7c3d2d', 'TsTdAc2s'], 'Th9h4cKd5s', 1);
+    s = playActions(s, [{ type: 'call' }, { type: 'check' }]);
+    expect(s.street).toBe('flop');
+    const r = reviewDecision(s, 1, { type: 'check' }, { tournament: false, trials: 400 });
+    expect(r.headline).toBe('Bet this one');
+    expect(r.concepts).toContain('plo-nut-hands');
+  });
+
+  it('reviews whole Omaha hands in plain text with Omaha concepts', () => {
+    const holes = P.slice(); holes[0] = 'AhKhQsJs';
+    let s = ploTable(holes, 'Th9s3s2c7d', 0);
+    s = playActions(s, [{ type: 'fold' }, { type: 'fold' }, { type: 'fold' }, { type: 'raise', to: 7 }, { type: 'fold' }, { type: 'call' }]);
+    while (!s.complete) {
+      const p = s.players[s.toAct!];
+      s = applyAction(s, s.currentBet > p.committed ? { type: 'call' } : p.isHero ? { type: 'bet', to: Math.round(s.players.reduce((a, q) => a + q.totalCommitted, 0) * 0.75) } : { type: 'check' });
+    }
+    const r = reviewHand(s, { tournament: false, trials: 300 });
+    expect(r.decisions.length).toBeGreaterThanOrEqual(4);
+    expect(r.heroCards).toHaveLength(4);
+    expect(r.concepts.some((c) => c.startsWith('plo-'))).toBe(true);
+    expect(r.villainStory.join(' ')).toMatch(/four cards|Called a raise/);
+    const text = JSON.stringify(r);
+    expect(text).not.toMatch(/[–—]/);
+    expect(text).not.toMatch(/shove|push\/fold/i);
+  });
+});
+
+describe('Omaha coaching, made hands', () => {
+  it('a bet with a set is never called a bluff, even multiway', () => {
+    const n = 4;
+    const holes = ['4c3s4sQc', '8h7h6c5c', 'KdKs9c2h', 'Jh9h8s7d'];
+    const deck: Card[] = [];
+    const hs = holes.map(parseCards);
+    for (let r = 0; r < 4; r++) for (let k = 1; k <= n; k++) deck.push(hs[k % n][r]);
+    let s = startHand({
+      players: holes.map((_, i) => ({ id: `p${i}`, name: `P${i}`, stack: 200, isHero: i === 0 })),
+      button: 0, sb: 1, bb: 2, seed: 1, presetDeck: deck.concat(parseCards('4dJdAhTd5c')), structure: 'pot-limit', variant: 'omaha',
+    });
+    s = playActions(s, [{ type: 'call' }, { type: 'call' }, { type: 'call' }, { type: 'check' }, { type: 'check' }, { type: 'check' }, { type: 'check' }]);
+    expect(s.toAct).toBe(0);
+    const r = reviewDecision(s, 0, { type: 'bet', to: 6 }, { tournament: false, trials: 300 });
+    expect(r.headline).toBe('Good value bet');
+    expect(['great', 'good']).toContain(r.verdict);
+  });
+});

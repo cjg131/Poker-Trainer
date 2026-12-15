@@ -2,7 +2,8 @@ import { BotStyle, STYLES } from '../bots/styles';
 import { cardToString, handClass } from '../engine/cards';
 import { equityVsRanges } from '../engine/equity';
 import { analyzeHand, boardTexture } from '../engine/features';
-import { HandState, startHand, applyAction, PlayerAction, potSize, legalActions, isLimit } from '../engine/holdem';
+import { HandState, startHand, applyAction, PlayerAction, potSize, legalActions, isLimit, isOmaha } from '../engine/holdem';
+import { reviewPloDecision, ploHandNotes, ploVillainStory } from './ploReview';
 import { estimateRange } from '../engine/rangeModel';
 import {
   openRange, threeBetRange, callOpenRange, vs3BetRange, shoveRange, recommendedOpenBb, handPercentile, rangePercent,
@@ -119,6 +120,7 @@ export function reviewHand(final: HandState, ctx: ReviewContext): HandReview {
       concepts: ['mindset'],
     });
   }
+  if (isOmaha(final)) notes.push(...ploHandNotes(final, hero));
   const mistakes = decisions.filter((d) => d.verdict === 'mistake' || d.verdict === 'big-mistake');
   if (net > 0 && mistakes.length) {
     notes.push({
@@ -134,7 +136,7 @@ export function reviewHand(final: HandState, ctx: ReviewContext): HandReview {
     ?? opps.sort((a, b) => b.p.totalCommitted - a.p.totalCommitted)[0];
   let villainStory: string[] = [];
   if (villain && villain.p.totalCommitted > final.config.bb) {
-    villainStory = estimateRange(final, villain.i, [...final.players[hero].hole]).story;
+    villainStory = isOmaha(final) ? ploVillainStory(final, villain.i) : estimateRange(final, villain.i, [...final.players[hero].hole]).story;
     const style = ctx.styles?.[villain.i];
     if (style) {
       villainStory.push(`Player type: ${STYLES[style].label}. ${STYLES[style].exploit}`);
@@ -166,6 +168,7 @@ function base(s: HandState, sit: Situation, action: PlayerAction): Pick<Decision
 
 export function reviewDecision(s: HandState, hero: number, action: PlayerAction, ctx: ReviewContext): DecisionReview {
   const sit = situationFor(s, hero);
+  if (isOmaha(s)) return reviewPloDecision(s, hero, action, sit, ctx, base(s, sit, action));
   return s.street === 'preflop' ? reviewPreflop(s, hero, action, sit, ctx) : reviewPostflop(s, hero, action, sit, ctx);
 }
 

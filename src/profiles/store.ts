@@ -35,11 +35,19 @@ export interface ProfileSettings {
 }
 
 /** Games the table can deal today. */
-export type TableGame = 'nlhe' | 'limit-holdem';
+export type TableGame = 'nlhe' | 'limit-holdem' | 'plo';
 export const TABLE_GAMES: { id: TableGame; label: string }[] = [
   { id: 'nlhe', label: "No-limit hold'em" },
   { id: 'limit-holdem', label: "Limit hold'em" },
+  { id: 'plo', label: 'Pot-limit Omaha' },
 ];
+
+/** Engine settings for each table game. */
+export function tableRules(game: TableGame | undefined): { structure: 'no-limit' | 'limit' | 'pot-limit'; variant: 'holdem' | 'omaha' } {
+  if (game === 'limit-holdem') return { structure: 'limit', variant: 'holdem' };
+  if (game === 'plo') return { structure: 'pot-limit', variant: 'omaha' };
+  return { structure: 'no-limit', variant: 'holdem' };
+}
 
 export interface SessionLog {
   date: string;

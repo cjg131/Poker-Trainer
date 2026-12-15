@@ -1,5 +1,5 @@
 import { Card, fullDeck } from './cards';
-import { evaluate, describeScore } from './evaluator';
+import { evaluate, evaluateOmaha, describeScore } from './evaluator';
 import { makeRng, shuffle } from './rng';
 
 /**
@@ -102,9 +102,26 @@ export interface HandConfig {
    * capped at a bet and three raises per street unless the hand is heads up.
    */
   structure?: BettingStructure;
+  /**
+   * Which cards are dealt. 'holdem' (default): two hole cards, best five of
+   * seven. 'omaha': four hole cards, and a hand must use exactly two of them
+   * with exactly three from the board.
+   */
+  variant?: GameVariant;
 }
 
-export type BettingStructure = 'no-limit' | 'limit';
+/** 'pot-limit': any size from the minimum up to the size of the pot (Omaha's usual structure). */
+export type BettingStructure = 'no-limit' | 'limit' | 'pot-limit';
+export type GameVariant = 'holdem' | 'omaha';
+
+export const isOmaha = (s: Pick<HandState, 'config'>): boolean => s.config.variant === 'omaha';
+export const isPotLimit = (s: Pick<HandState, 'config'>): boolean => s.config.structure === 'pot-limit';
+export const holeCount = (config: Pick<HandConfig, 'variant'>): number => (config.variant === 'omaha' ? 4 : 2);
+
+/** A player's showdown value under this hand's rules. */
+export function handValue(s: Pick<HandState, 'config'>, hole: readonly Card[], board: readonly Card[]): number {
+  return isOmaha(s) ? evaluateOmaha(hole, board) : evaluate([...hole, ...board]);
+}
 
 /** Bets and raises allowed per street in limit games (bet, raise, re-raise, cap). */
 export const LIMIT_CAP = 4;
@@ -286,8 +303,8 @@ export function startHand(config: HandConfig): HandState {
   }
   s.currentBet = Math.max(config.bb, ...s.players.map((p) => p.committed));
 
-  // Deal two cards each, one at a time, starting left of the button.
-  for (let round = 0; round < 2; round++) {
+  // Deal two cards each (four in Omaha), one at a time, starting left of the button.
+  for (let round = 0; round < holeCount(config); round++) {
     for (let k = 1; k <= n; k++) s.players[(config.button + k) % n].hole.push(draw(s));
   }
 
@@ -326,7 +343,13 @@ export function legalActions(s: HandState): LegalActions | null {
   // Max anyone left can match; raising beyond what the last caller can cover is pointless.
   const others = s.players.filter((q, j) => j !== i && !q.folded);
   const maxOpp = Math.max(0, ...others.map((q) => q.committed + q.stack));
-  const maxTo = Math.min(p.committed + p.stack, Math.max(maxOpp, s.currentBet));
+  let maxTo = Math.min(p.committed + p.stack, Math.max(maxOpp, s.currentBet));
+  if (isPotLimit(s)) {
+    // Pot-limit: the biggest raise is "call, then raise the size of the pot".
+    // Raise-to = current bet + (pot + what we must call). With blinds 1/2 the
+    // first player in can raise to 7: call 2 makes the pot 5, raise 5 more.
+    maxTo = Math.min(maxTo, s.currentBet + potSize(s) + toCall);
+  }
   const anyoneCanRespond = others.some((q) => !q.allIn);
   const raiseBlocked = toCall > 0 && p.actedSinceFullRaise;
   let minTo = Math.min(s.currentBet + Math.max(s.minRaise, s.config.bb), maxTo);
@@ -499,7 +522,7 @@ function showdown(s: HandState) {
   const contrib = s.players.map((p) => p.totalCommitted);
   const folded = s.players.map((p) => p.folded);
   const raw = buildPots(contrib, folded);
-  const scores = s.players.map((p) => (p.folded ? -1 : evaluate([...p.hole, ...s.board])));
+  const scores = s.players.map((p) => (p.folded ? -1 : handValue(s, p.hole, s.board)));
   let returned: HandResult['returned'] = null;
   const pots: PotResult[] = [];
   const n = s.players.length;

@@ -3,12 +3,12 @@ import { decide } from '../bots/brain';
 import { BotConfig, lineupForSlider, STYLES, sliderBand } from '../bots/styles';
 import { HandReview, reviewHand } from '../coach/analyze';
 import { cardToString } from '../engine/cards';
-import { legalActions, potSize, PlayerAction, positionName, HandState, isLimit } from '../engine/holdem';
+import { legalActions, potSize, PlayerAction, positionName, HandState, isLimit, isPotLimit, isOmaha } from '../engine/holdem';
 import { makeRng, randomSeed } from '../engine/rng';
 import {
   SessionState, createSession, nextHand, act, isHeroTurn, heroRebuy, currentBlinds, Mode, payoutsFor,
 } from '../engine/session';
-import { Profile, recordReview, recordSession, TRACKS } from '../profiles/store';
+import { Profile, recordReview, recordSession, TRACKS, tableRules } from '../profiles/store';
 import { PCard, Cards } from './Card';
 import { ReviewPanel } from './ReviewPanel';
 
@@ -35,7 +35,7 @@ function buildTable(profile: Profile, mode: Mode): Table {
   const session = createSession({
     mode, seats, heroName: profile.name, botNames: names, seed,
     cashBb: 2, cashBuyInBb: 100, startingChips: 1500, handsPerLevel: seats <= 2 ? 8 : 10,
-    structure: (profile.settings.game ?? 'nlhe') === 'limit-holdem' ? 'limit' : 'no-limit',
+    ...tableRules(profile.settings.game),
   });
   return { session, bots: lineupForSlider(slider, seats - 1, rng, profile.settings.lineup), mode };
 }
@@ -202,7 +202,7 @@ export function TableScreen({ profile, onProfile, onExit }: Props) {
     <div>
       <div className="topbar">
         <button className="btn small" onClick={() => { endSession(); onExit(); }}>Leave table</button>
-        <h1>{s.config.structure === 'limit' ? 'Limit ' : ''}{table.mode === 'cash' ? 'Cash game' : 'Tournament'}<span className="sub"> {s.config.structure === 'limit' ? `${blinds.bb}/${blinds.bb * 2} limit` : table.mode === 'cash' ? `blinds ${blinds.sb}/${blinds.bb}` : `level ${s.level + 1}: ${blinds.sb}/${blinds.bb}${blinds.ante ? ` ante ${blinds.ante}` : ''}`}{s.config.structure === 'limit' && table.mode === 'tournament' ? `, level ${s.level + 1}` : ''} · hand {s.handNumber}</span></h1>
+        <h1>{s.config.structure === 'limit' ? 'Limit ' : s.config.structure === 'pot-limit' ? 'PLO ' : ''}{table.mode === 'cash' ? 'Cash game' : 'Tournament'}<span className="sub"> {s.config.structure === 'limit' ? `${blinds.bb}/${blinds.bb * 2} limit` : table.mode === 'cash' ? `blinds ${blinds.sb}/${blinds.bb}` : `level ${s.level + 1}: ${blinds.sb}/${blinds.bb}${blinds.ante && s.config.structure !== 'pot-limit' ? ` ante ${blinds.ante}` : ''}`}{s.config.structure === 'limit' && table.mode === 'tournament' ? `, level ${s.level + 1}` : ''} · hand {s.handNumber}</span></h1>
         <div className="row" role="group" aria-label="Game mode">
           <button className={'btn small' + (table.mode === 'cash' ? ' primary' : '')} onClick={() => table.mode !== 'cash' && setPendingMode('cash')}>Cash</button>
           <button className={'btn small' + (table.mode === 'tournament' ? ' primary' : '')} disabled={!profile.settings.allowTournament} onClick={() => table.mode !== 'tournament' && setPendingMode('tournament')}>Tournament</button>
@@ -251,7 +251,7 @@ export function TableScreen({ profile, onProfile, onExit }: Props) {
           return (
             <div key={si}>
               <div className={['seat', acting ? 'acting' : '', p?.folded ? 'folded' : '', out ? 'out' : '', h?.complete && winners.has(k) ? 'winner' : ''].join(' ')} style={{ left: `${x}%`, top: `${y}%` }}>
-                <div className="hole">
+                <div className={'hole' + (h && isOmaha(h) ? ' four' : '')}>
                   {p && !p.folded ? <Cards cards={p.hole.map((c) => (reveal ? cardToString(c) : null))} size="sm" /> : <span style={{ display: 'inline-block', height: 54 }} />}
                 </div>
                 <div className="box">
@@ -355,6 +355,14 @@ function ActionBar({ h, legal, amount, setAmount, onAct, kid, tournament }: {
   const canAgg = legal.canBet || legal.canRaise;
   const presets = useMemo(() => {
     const out: { label: string; to: number }[] = [];
+    if (isPotLimit(h)) {
+      // Pot-limit: sizes are fractions of a pot-sized raise, and the top button is the pot (the maximum).
+      for (const [l, f] of (h.currentBet === 0 ? [['1/3', 1 / 3], ['1/2', 0.5], ['3/4', 0.75]] : [['1/2', 0.5], ['3/4', 0.75]]) as [string, number][]) {
+        out.push({ label: l, to: h.currentBet + f * (pot + toCall) });
+      }
+      out.push({ label: legal.maxTo >= me.committed + me.stack ? 'Pot (all-in)' : 'Pot', to: legal.maxTo });
+      return out.map((p) => ({ ...p, to: Math.max(legal.minTo, Math.min(legal.maxTo, Math.round(p.to))) }));
+    }
     if (h.street === 'preflop') {
       if (h.currentBet <= bb) {
         const limpers = h.history.filter((e) => e.street === 'preflop' && e.kind === 'call').length;
@@ -369,7 +377,7 @@ function ActionBar({ h, legal, amount, setAmount, onAct, kid, tournament }: {
     }
     out.push({ label: 'All-in', to: legal.maxTo });
     return out.map((p) => ({ ...p, to: Math.max(legal.minTo, Math.min(legal.maxTo, Math.round(p.to))) }));
-  }, [h, legal, bb, pot, toCall, tournament]);
+  }, [h, legal, bb, pot, toCall, tournament, me]);
   const limit = isLimit(h);
   const allIn = (limit ? legal.minTo : amount) >= me.committed + me.stack;
   const fmt = (x: number) => `${+(x / bb).toFixed(1)}bb`;

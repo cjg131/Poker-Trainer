@@ -21,7 +21,8 @@ export type ConceptId =
   | 'big-hands' | 'suited-connectors' | 'tricky-pairs' | 'short-stack' | 'tournament-stages'
   | 'bubble' | 'big-stack' | 'mindset' | 'hand-reading-folds' | 'heads-up' | 'common-mistakes'
   | 'calling-down' | 'continuation-bet' | 'multiway' | 'player-types'
-  | 'limit-basics' | 'limit-three-bet' | 'limit-aggression' | 'limit-river-calls';
+  | 'limit-basics' | 'limit-three-bet' | 'limit-aggression' | 'limit-river-calls'
+  | 'plo-basics' | 'plo-starting-hands' | 'plo-position' | 'plo-nut-hands' | 'plo-blockers';
 
 export interface VideoRef {
   id: string;
@@ -405,6 +406,46 @@ export const CONCEPTS: Concept[] = [
     keyPoints: ['Count the pot: river calls often get 8 to 1 or better', 'Call with any hand that beats a bluff', 'A bad fold costs the pot, a bad call costs one bet', 'Value bet thin: ace high can bet three streets'],
     videos: [{ id: '-cu4kQhARJI', note: 'River decisions in limit' }],
     keywords: ['river', 'call', 'ten to one', 'bluffed', 'pay off', 'thin value'],
+  },
+  {
+    id: 'plo-basics', title: 'How pot-limit Omaha works', level: 1, game: 'plo',
+    summary: "Omaha deals four hole cards instead of two, and your hand must use exactly two of them with exactly three from the board. Four hearts on the board and one heart in your hand is not a flush. The betting is pot-limit: the biggest bet or raise is the size of the pot, so nobody can shove 100 big blinds in before the flop. With four cards everyone has more draws and stronger hands, so the winning hand is usually bigger than in hold'em.",
+    kidSummary: 'Omaha gives you four cards, but you must use exactly two of them plus three from the middle. The biggest bet you can make is the size of the pot.',
+    keyPoints: ['Four hole cards: use exactly two, plus three from the board', 'One suited card plus four on the board is not a flush', 'Biggest bet = the size of the pot', 'Hands run much closer than in hold\'em, so winning hands are bigger'],
+    videos: [{ id: 'J1LodFZtAKM', note: 'How to play pot-limit Omaha' }],
+    keywords: ['pot limit', 'omaha', 'four cards', 'two cards from your hand', 'bet the pot', 'plo'],
+  },
+  {
+    id: 'plo-starting-hands', title: 'Omaha starting hands', level: 1, game: 'plo',
+    summary: "The best Omaha hands are high pairs with something extra, like AAKK or AAJT double suited, and connected runs like KQJT or 9-10-J-Q, ideally double suited. Aces with two random cards (AAJ4 with no suits) are not that strong against more than one player. High cards beat low cards because they make the higher straights and flushes. Cards that work with nothing, like a lone pair of fives with junk or AK96 with no suits, are hands to avoid early on.",
+    kidSummary: 'Good Omaha hands have cards that work together: big pairs, cards in a row, and two of the same suit. Four random cards that do not connect are trouble.',
+    keyPoints: ['Best: big pairs with connected, suited side cards', 'Runs of four connected cards are strong', 'Double suited beats single suited beats no suits', 'High cards beat low cards; avoid hands that do not work together'],
+    videos: [{ id: 'J1LodFZtAKM', note: 'Which Omaha hands to play' }],
+    keywords: ['double suited', 'aces', 'run', 'rundown', 'connected', 'suited', 'high cards'],
+  },
+  {
+    id: 'plo-position', title: 'Position is power in Omaha', level: 2, game: 'plo',
+    summary: "Position matters even more in Omaha than in hold'em, because almost any board can hit someone's range and the last player to act gets to see what everyone does first. Play more hands on the button and fewer from early seats and the small blind, where limping is common when stacks are deep. If a hand was good enough to raise in position, it is usually good enough to call a re-raise: hands run close in Omaha and you are getting a good price.",
+    kidSummary: 'Acting last is even more important in Omaha. Play more hands on the button and fewer in the early seats.',
+    keyPoints: ['Play many more hands on the button than up front', 'The small blind deep: limp or fold more, raise less', 'Raised in position and got re-raised? Usually call', 'In position you can bluff when the opponent checks the turn'],
+    videos: [{ id: 'J1LodFZtAKM', note: 'Why position matters more in PLO' }],
+    keywords: ['position', 'button', 'small blind', 'out of position', 'in position'],
+  },
+  {
+    id: 'plo-nut-hands', title: 'Big pots need big hands', level: 2, game: 'plo',
+    summary: "In Omaha everyone has four cards, so two pair and small flushes lose much more often than in hold'em. Top two pair against a pair plus a flush draw and a wrap (a straight draw with many outs) can be a 2 to 1 underdog on the flop. Draw to the best possible hand, not the second best, and do not stack off with top two pair on a wet board. When you do have a made hand on a scary board, betting is often better than checking and giving free cards.",
+    kidSummary: 'In Omaha you need a really good hand to win a big pot. Two pair is not as good as in hold\'em, and a small flush can lose to a bigger one.',
+    keyPoints: ['Two pair is nowhere near as strong as in hold\'em', 'Draw to the nuts: the ace-high flush, the top straight', 'Wraps can have 13 to 20 outs and be the favorite', 'Getting it all in 100 big blinds deep? Bring the big guns'],
+    videos: [{ id: 'J1LodFZtAKM', note: 'Two pair and big pots in PLO' }],
+    keywords: ['nuts', 'nut flush', 'wrap', 'two pair', 'top two', 'big guns', 'drawing dead'],
+  },
+  {
+    id: 'plo-blockers', title: 'Blockers and bluffs in Omaha', level: 3, game: 'plo',
+    summary: "Blockers matter much more in Omaha because people play suited and connected cards so often. If you hold the ace of hearts with no other heart and three hearts reach the board, nobody else can have the nut flush, so a big bet often folds out smaller flushes, sets and two pair. Holding two of the cards that make the top straight works the same way. Before bluffing, check that the opponent is the kind of player who can fold.",
+    kidSummary: 'If you hold the card someone needs for the best hand, they cannot have it. Good players use that to bluff.',
+    keyPoints: ['Ace of the flush suit alone: nobody has the nut flush', 'Holding the straight cards makes the nut straight less likely', 'You can call a flop with just the ace of the suit and bluff later', 'Only bluff players who can fold'],
+    videos: [{ id: 'J1LodFZtAKM', note: 'Blockers in Omaha' }],
+    keywords: ['blocker', 'blockers', 'ace of', 'bluff', 'nobody has the nuts'],
   },
 ];
 

@@ -27,7 +27,7 @@ const q = (question: string, options: string[], answer: number, explain: string,
 const read = (text: string, kidText?: string, cards?: string[]): LessonStep => ({ kind: 'read', text, kidText, cards });
 const video = (conceptId: ConceptId): LessonStep => ({ kind: 'video', conceptId });
 
-export const UNITS = ['Basics', 'Before the flop', 'After the flop', 'Tournaments', 'Advanced', 'Mindset', "Limit hold'em"];
+export const UNITS = ['Basics', 'Before the flop', 'After the flop', 'Tournaments', 'Advanced', 'Mindset', "Limit hold'em", 'Pot-limit Omaha'];
 
 export const LESSONS: Lesson[] = [
   // ---------- Basics ----------
@@ -340,6 +340,48 @@ export const LESSONS: Lesson[] = [
       q('The pot is 40 and the river bet is 4. What are your pot odds?', ['4 to 1', '10 to 1', '11 to 1', '40 to 1'], 2, 'You call 4 to win 44 (the pot plus the bet): 11 to 1. You need to win about 1 time in 12.'),
       q('You have middle pair on the river in a big pot. The opponent bets. Without a strong read you should usually:', ['Call', 'Fold'], 0, 'With the price you are getting, a few bluffs are enough to make the call pay.'),
       q('In a re-raised pot, can ace high be worth a value bet on the river?', ['Never', 'Yes, worse aces often call'], 1, 'The other player knows you re-raise missed hands, so he pays off with worse aces.'),
+    ],
+  },
+  // ---------- Pot-limit Omaha ----------
+  {
+    id: 'plo-how-it-works', unit: 'Pot-limit Omaha', title: 'Four cards, use two', minTrack: 'kid', concept: 'plo-basics',
+    steps: [
+      read("Omaha deals you four cards instead of two. Your final hand must use exactly two of your cards and exactly three from the board, never more or fewer. The betting is pot-limit: the biggest bet or raise is the size of the pot. With blinds of 1 and 2, the first player in can raise to 7 at most: call 2 to make the pot 5, then raise 5 more.",
+        'In Omaha you get four cards, but you must use exactly two of them with three cards from the middle. The biggest bet you can make is the size of the pot.', ['Ah', 'Kd', 'Kc', '5s']),
+      video('plo-basics'),
+      q('You have A♥ K♦ K♣ 5♠. The board is Q♥ 7♥ 2♥ 3♥ 9♣. Do you have a flush?', ['Yes, the ace-high flush', 'No: you only hold one heart'], 1, 'You must use exactly two of your cards. With only one heart you cannot make a flush, even with four hearts on the board.', { cards: ['Ah', 'Kd', 'Kc', '5s'], board: ['Qh', '7h', '2h', '3h', '9c'] }),
+      q('You have A♠ Q♦ 4♣ 3♥. The board is 9♣ 9♦ K♥ K♠ 2♣. What is your best hand?', ['Two pair, kings and nines', 'A pair of kings with an ace and queen', 'Three of a kind'], 1, 'Two from your hand (A and Q) plus three from the board (K, K and a nine). You cannot use both board pairs because that would be four board cards.', { cards: ['As', 'Qd', '4c', '3h'], board: ['9c', '9d', 'Kh', 'Ks', '2c'] }),
+      q('Blinds are 1 and 2. The first player in raises the pot. To how much?', ['4', '6', '7', 'Any amount'], 2, 'Call 2 (pot becomes 5), then raise by 5: a total of 7.', { kidQuestion: 'Blinds are 1 and 2. What is the biggest first raise?' }),
+    ],
+  },
+  {
+    id: 'plo-good-hands', unit: 'Pot-limit Omaha', title: 'Which four cards to play', minTrack: 'kid', concept: 'plo-starting-hands',
+    steps: [
+      read('The best Omaha hands have four cards that work together: big pairs with connected, suited side cards (A-A-K-K or A-A-J-10 with two suits), and runs of four connected cards like 9-10-J-Q. Two cards of one suit plus two of another ("double suited") is better than one suit, and high cards beat low cards. Aces with two random cards are much weaker than they look against more than one player.',
+        'Good Omaha hands have cards that help each other: big pairs, cards in a row, and pairs of suits. Four cards that do not connect are a fold.', ['Ah', 'As', 'Kh', 'Ks']),
+      video('plo-starting-hands'),
+      q('Which hand is stronger?', ['A♥ A♠ K♥ K♠', 'A♥ A♦ J♣ 4♠'], 0, 'Both have aces, but A-A-K-K double suited can make the nut flush two ways and has more ways to win. A-A-J-4 with no suits needs the aces to hold up.'),
+      q('Which run would you rather have?', ['K-Q-J-10', '7-6-5-4'], 0, 'High runs make the higher straights and pairs. Low runs win less often when everyone has high cards.'),
+      q('5♣ 5♦ 3♥ 10♠ is:', ['A strong pair', 'Junk: a small pair with cards that do not work together'], 1, 'Small pairs with disconnected, unsuited cards rarely win big pots in Omaha.', { cards: ['5c', '5d', '3h', 'Ts'] }),
+    ],
+  },
+  {
+    id: 'plo-play-position', unit: 'Pot-limit Omaha', title: 'Position is power', minTrack: 'teen', concept: 'plo-position',
+    steps: [
+      read("Position matters more in Omaha than in hold'em, because almost any board can hit someone and the last player to act sees what everyone does first. Play many more hands on the button than in the early seats. Hands run close in Omaha: even against aces most decent hands have 35 to 40%. So if a hand was good enough to raise on the button and the blind re-raises, calling is usually right. If a player checks the turn, they usually do not have a made hand, which is a good moment to bet."),
+      video('plo-position'),
+      q('You raise the button with J-9-8-6 double suited. The big blind re-raises. You usually:', ['Fold, he has aces', 'Call: good price, position, and hands run close', 'Four-bet all in'], 1, 'Against aces this hand still has plenty of equity, you are getting about 2 to 1, and you act last after the flop.', { cards: ['Jh', '9s', '8h', '6s'] }),
+      q('Where should you play the most hands in Omaha?', ['Under the gun', 'Small blind', 'Button'], 2, 'The button acts last on every street after the flop: position is power.'),
+    ],
+  },
+  {
+    id: 'plo-big-pots', unit: 'Pot-limit Omaha', title: 'Big pots need big hands', minTrack: 'teen', concept: 'plo-nut-hands',
+    steps: [
+      read("Two pair is much weaker in Omaha than in hold'em. You have 10-9-6-5 and the flop is 10-9-3 with two spades. Top two pair feels great, but against K-Q-J-3 with two spades the opponent has a pair, a flush draw and a big straight draw, and your hand is about a 2 to 1 underdog. Draw to the best possible hand (the ace-high flush, the top straight), and when you get all your chips in deep, bring the big guns. Blockers help too: the ace of the flush suit alone means nobody can hold the nut flush.", undefined, ['Th', '9d', '6h', '5d']),
+      video('plo-nut-hands'),
+      q('Top two pair on a flop with a flush draw and straight draws, against a big bet. In Omaha you should:', ["Get it all in, top two is huge", 'Be careful: against big draws top two can be an underdog'], 1, 'Big draws in Omaha can have 15 or more outs and be the favorite. Wait for a safe turn before going big.', { cards: ['Th', '9d', '6h', '5d'], board: ['Ts', '9c', '3s'] }),
+      q('You hold K♥ Q♥ in your four cards and make a flush. Why be careful?', ['Flushes always win', 'Someone with the A♥ and another heart has a bigger flush'], 1, 'In Omaha flushes are common. Only the ace-high flush is the nuts.'),
+      q('Three hearts are on the board. You have the A♥ and no other heart. What do you know?', ['You have the nut flush', 'Nobody else can have the nut flush'], 1, 'You hold the card the nut flush needs. That makes a big bet a strong bluff.', { cards: ['Ah', 'Kc', 'Kd', '9s'], board: ['Qh', '7h', '2h'] }),
     ],
   },
 ];

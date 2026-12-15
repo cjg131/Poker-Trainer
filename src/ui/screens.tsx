@@ -183,6 +183,7 @@ export function SettingsScreen({ p, onChange, back }: { p: Profile; onChange: (p
             {TABLE_GAMES.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}
           </select>
           {(s.game ?? 'nlhe') === 'limit-holdem' && <span className="muted small">Fixed bets: one big blind before the flop and on the flop, two on the turn and river, four bets a street at most.</span>}
+          {s.game === 'plo' && <span className="muted small">Four hole cards; your hand uses exactly two of them plus three from the board. The biggest bet is the size of the pot.</span>}
         </label>
         <label className="field">Start in
           <select value={s.mode} onChange={(e) => set({ mode: e.target.value as 'cash' | 'tournament' })} disabled={!s.allowTournament}>

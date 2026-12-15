@@ -1,7 +1,8 @@
 import { handClass } from '../engine/cards';
 import { equityVsRanges, Range } from '../engine/equity';
 import { analyzeHand, boardTexture } from '../engine/features';
-import { HandState, legalActions, PlayerAction, LegalActions, isLimit } from '../engine/holdem';
+import { HandState, legalActions, PlayerAction, LegalActions, isLimit, isOmaha } from '../engine/holdem';
+import { decidePlo } from './ploBrain';
 import { estimateRange } from '../engine/rangeModel';
 import {
   openRange, rangePercent, topPercent, threeBetRange, callOpenRange, vs3BetRange, shoveRange,
@@ -66,6 +67,7 @@ export function decide(s: HandState, cfg: BotConfig, ctx: BotContext): BotDecisi
     if (legal.canCheck) return { action: { type: 'check' }, reason: 'random check' };
   }
 
+  if (isOmaha(s)) return decidePlo(s, legal, cfg, ctx);
   return s.street === 'preflop' ? preflop(s, i, legal, sit, st, cfg, ctx) : postflop(s, i, legal, sit, st, cfg, ctx);
 }
 

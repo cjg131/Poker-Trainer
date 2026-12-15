@@ -1,4 +1,4 @@
-import { HandState, startHand, applyAction, PlayerAction, legalActions, BettingStructure } from './holdem';
+import { HandState, startHand, applyAction, PlayerAction, legalActions, BettingStructure, GameVariant } from './holdem';
 import { Rng, makeRng, randomSeed } from './rng';
 
 /**
@@ -59,6 +59,8 @@ export interface SessionConfig {
   seed?: number;
   /** No-limit (default) or limit. Limit games play without antes. */
   structure?: BettingStructure;
+  /** Hold'em (default) or Omaha (four hole cards). */
+  variant?: GameVariant;
 }
 
 export interface SessionState {
@@ -148,7 +150,8 @@ export function nextHand(prev: SessionState, seed: number = randomSeed()): Sessi
     s.level = Math.floor((s.handNumber - 1) / (s.config.handsPerLevel ?? 10));
   }
   const tBlinds = currentBlinds(s);
-  const limit = s.config.structure === 'limit';
+  // Limit and pot-limit games here play without antes (Omaha events usually have none).
+  const limit = s.config.structure === 'limit' || s.config.structure === 'pot-limit';
   const handSeats = live;
   const buttonIdx = handSeats.indexOf(s.button);
   s.handSeats = handSeats;
@@ -162,6 +165,7 @@ export function nextHand(prev: SessionState, seed: number = randomSeed()): Sessi
     seed,
     handNumber: s.handNumber,
     structure: s.config.structure ?? 'no-limit',
+    variant: s.config.variant ?? 'holdem',
   });
   return s;
 }

@@ -5,9 +5,9 @@ import { makeRng } from '../../engine/rng';
 import { legalActions } from '../../engine/holdem';
 
 /** Everyone is a bot here, including seat 0, so we can measure styles. */
-function simulate(mode: 'cash' | 'tournament', lineup: BotConfig[], hands: number, seed = 1, structure: 'no-limit' | 'limit' = 'no-limit') {
+function simulate(mode: 'cash' | 'tournament', lineup: BotConfig[], hands: number, seed = 1, structure: 'no-limit' | 'limit' | 'pot-limit' = 'no-limit') {
   const rng = makeRng(seed);
-  let s: SessionState = createSession({ mode, seats: lineup.length, heroName: 'B0', botNames: lineup.map((_, i) => `B${i}`), seed, handsPerLevel: 8, structure });
+  let s: SessionState = createSession({ mode, seats: lineup.length, heroName: 'B0', botNames: lineup.map((_, i) => `B${i}`), seed, handsPerLevel: 8, structure, variant: structure === 'pot-limit' ? 'omaha' : 'holdem' });
   const vpip = lineup.map(() => 0);
   const dealt = lineup.map(() => 0);
   const net = lineup.map(() => 0);
@@ -47,6 +47,20 @@ describe('bots', () => {
     expect(r.played).toBe(150);
     // Chips are conserved across the table.
     expect(r.net.reduce((a, b) => a + b, 0)).toBe(0);
+  });
+
+  it('play complete pot-limit Omaha hands', () => {
+    const r = simulate('cash', lineupForSlider(60, 6, makeRng(12)), 120, 12, 'pot-limit');
+    expect(r.played).toBe(120);
+    expect(r.net.reduce((a, b) => a + b, 0)).toBe(0);
+  });
+
+  it('Omaha styles still show up: maniacs play far more hands than nits', () => {
+    const avg = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length;
+    const nits = avg(simulate('cash', all('nit'), 120, 13, 'pot-limit').vpip);
+    const maniacs = avg(simulate('cash', all('maniac'), 120, 14, 'pot-limit').vpip);
+    expect(nits).toBeLessThan(0.2);
+    expect(maniacs).toBeGreaterThan(nits * 2.5);
   });
 
   it('finish a tournament with one winner', () => {
