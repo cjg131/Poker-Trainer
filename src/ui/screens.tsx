@@ -44,7 +44,7 @@ export function ProfilePicker({ data, onPick, onAdd, onParent }: {
         <div className="fan-art" aria-hidden="true"><Cards cards={['As', 'Kh', 'Qd', 'Jc', 'Ts']} size="lg" fan deal /></div>
         <div>
           <h1>Learn poker the way<br />the pros teach it.</h1>
-          <p className="lede" style={{ marginTop: 14 }}>Play hold'em and Omaha against bots, then get every decision graded by a coach that links you to the moment in Daniel Negreanu's videos where he teaches the idea.</p>
+          <p className="lede" style={{ marginTop: 14 }}>Play hold'em, Omaha, stud, razz, draw and mixed games against bots, then get every decision graded by a coach that links you to the moment in Daniel Negreanu's videos where he teaches the idea.</p>
         </div>
         {!first && (
           <>
