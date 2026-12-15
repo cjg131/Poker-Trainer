@@ -1,5 +1,6 @@
 import type { ConceptId } from './concepts';
 import { INSIGHT_DATA } from './insightData';
+import { GAME_INSIGHT_DATA } from './insightDataGames';
 
 /**
  * "From the channel" notes: specific points Daniel makes in his videos, each
@@ -25,7 +26,7 @@ export interface Insight {
   tags?: InsightTag[];
 }
 
-export const INSIGHTS: Insight[] = INSIGHT_DATA;
+export const INSIGHTS: Insight[] = [...INSIGHT_DATA, ...GAME_INSIGHT_DATA];
 
 export function insightsFor(concept: ConceptId): Insight[] {
   return INSIGHTS.filter((i) => i.concept === concept);

@@ -16,10 +16,16 @@
  * Full mode writes every minute of every matching video instead of the best
  * minutes, for a complete read (e.g. vlogs, where hands come up between chatter):
  *   npx vite-node scripts/digest-transcripts.ts full <wordsPerBatch> [titleRegex] [outDir]
+ *
+ * Games mode keeps every minute near a mention of a game other than hold'em and
+ * PLO (Omaha hi-lo, Big O, stud, razz, the draw games, short deck, mixed games),
+ * from two minutes before the mention to seven minutes after, and labels each
+ * section with the games mentioned, for writing notes on those games:
+ *   npx vite-node scripts/digest-transcripts.ts games <wordsPerBatch> [outDir]
  */
 import { readdirSync, readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { parseTxt, scoreText, TEACHING_WORDS } from './transcript-lib';
+import { parseTxt, scoreText, TEACHING_WORDS, GAME_CUES } from './transcript-lib';
 
 const DIR = 'transcripts';
 const OUT = join(DIR, '_digest');
@@ -65,6 +71,7 @@ function digest(id: string, title: string, full = false): { text: string; words:
 
 function main() {
   if (process.argv[2] === 'full') return mainFull();
+  if (process.argv[2] === 'games') return mainGames();
   const batches = Number(process.argv[2] ?? 16);
   const titles = new Map((JSON.parse(readFileSync('src/content/channel.json', 'utf8')) as [string, number, string][]).map(([id, , t]) => [id, t]));
   const ids = readdirSync(DIR).filter((f) => /^[\w-]{11}\.txt$/.test(f)).map((f) => f.slice(0, 11));
@@ -102,6 +109,43 @@ function mainFull() {
   }
   flush();
   console.log(`Full text of ${vids} videos, ${total} words, in ${n} batches of up to ${per} words.`);
+}
+
+/** Spoken cues for each game, as auto-captions spell them. */
+// GAME_CUES lives in transcript-lib so other scripts can use it without running this one.
+
+function mainGames() {
+  const per = Number(process.argv[3] ?? 70000);
+  const out = process.argv[4] ?? join(DIR, '_games');
+  const titles = new Map((JSON.parse(readFileSync('src/content/channel.json', 'utf8')) as [string, number, string][]).map(([id, , t]) => [id, t]));
+  const ids = readdirSync(DIR).filter((f) => /^[\w-]{11}\.txt$/.test(f)).map((f) => f.slice(0, 11));
+  rmSync(out, { recursive: true, force: true });
+  mkdirSync(out, { recursive: true });
+  let n = 0, acc = 0, buf: string[] = [], total = 0, vids = 0;
+  const flush = () => { if (buf.length) writeFileSync(join(out, `batch-${String(++n).padStart(2, '0')}.txt`), buf.join('\n')); buf = []; acc = 0; };
+  for (const id of ids) {
+    const title = titles.get(id) ?? '(untitled)';
+    const lines = parseTxt(readFileSync(join(DIR, `${id}.txt`), 'utf8'));
+    if (!lines.length) continue;
+    const hits = new Set<string>();
+    const keep = new Set<number>();
+    const mark = (t: number) => { for (let m = Math.max(0, Math.floor((t - 120) / 60)); m <= Math.floor((t + 420) / 60); m++) keep.add(m); };
+    for (const [g, re] of GAME_CUES) if (re.test(title)) { hits.add(g); lines.forEach((l) => mark(l.t)); }
+    for (const l of lines) for (const [g, re] of GAME_CUES) if (re.test(l.text)) { hits.add(g); mark(l.t); }
+    if (!hits.size) continue;
+    const end = lines[lines.length - 1].t;
+    const body = [...keep].sort((a, b) => a - b).map((m) => {
+      const text = lines.filter((l) => l.t >= m * 60 && l.t < m * 60 + 60).map((l) => l.text).join(' ').replace(/\[music\]|\[applause\]/g, '').trim();
+      return text.split(/\s+/).length >= 15 ? `[${fmt(m * 60)} = ${m * 60}s] ${text}` : '';
+    }).filter(Boolean).join('\n');
+    if (!body) continue;
+    const words = body.split(/\s+/).length;
+    const text = `### ${id} | mentions: ${[...hits].join(',')} | ${title} | length ${fmt(end)}\n${body}\n`;
+    if (acc && acc + words > per) flush();
+    buf.push(text); acc += words; total += words; vids++;
+  }
+  flush();
+  console.log(`Game sections from ${vids} videos, ${total} words, in ${n} batches of up to ${per} words.`);
 }
 
 main();

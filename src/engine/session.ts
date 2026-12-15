@@ -1,5 +1,6 @@
 import { HandState, startHand, applyAction, PlayerAction, legalActions, BettingStructure, GameVariant } from './holdem';
 import { Rng, makeRng, randomSeed } from './rng';
+import { GameId, GAME_BY_ID, GameInfo, TableGame, MIXED_BY_ID, isMixed, stakesFor } from '../games/registry';
 
 /**
  * A table session: the thing that lives between hands. It moves the button,
@@ -61,6 +62,12 @@ export interface SessionConfig {
   structure?: BettingStructure;
   /** Hold'em (default) or Omaha (four hole cards). */
   variant?: GameVariant;
+  /**
+   * The game, or a mixed format. Overrides structure and variant. Mixed
+   * formats change game every orbit (one hand per seat): HORSE and 8-game in
+   * a fixed order, dealer's choice by whoever has the button.
+   */
+  game?: TableGame;
 }
 
 export interface SessionState {
@@ -77,6 +84,30 @@ export interface SessionState {
   /** Payout percentages by place for the tournament. */
   payouts: number[];
   heroRebuys: number;
+  /** The game being dealt now (for a single game, always that game). */
+  game: GameId;
+  /** Hands dealt in the current game of a mixed rotation. */
+  handsInGame: number;
+  /** Dealer's choice: the hero has the button and must pick the next game before the deal. */
+  needsChoice: boolean;
+}
+
+/** Hands per game in a mixed rotation: one orbit. */
+export const orbitLength = (s: Pick<SessionState, 'seats'>) => Math.max(2, s.seats.filter((x) => x.place === null && x.stack > 0).length);
+
+/** The rules for the game being dealt now. */
+export function gameInfo(s: Pick<SessionState, 'game'>): GameInfo {
+  return GAME_BY_ID[s.game];
+}
+
+function firstGame(config: SessionConfig): GameId {
+  const g = config.game;
+  if (isMixed(g)) return g === 'dealers' ? 'nlhe' : MIXED_BY_ID[g].games[0];
+  if (g) return g;
+  // Older callers pass structure and variant directly.
+  if (config.variant === 'omaha') return 'plo';
+  if (config.structure === 'limit') return 'limit-holdem';
+  return 'nlhe';
 }
 
 export function payoutsFor(players: number): number[] {
@@ -109,7 +140,38 @@ export function createSession(config: SessionConfig): SessionState {
     finished: false,
     payouts: payoutsFor(n),
     heroRebuys: 0,
+    game: firstGame(config),
+    handsInGame: 0,
+    needsChoice: false,
   };
+}
+
+/** Dealer's choice: the hero picks the game for the coming orbit. */
+export function chooseGame(prev: SessionState, game: GameId): SessionState {
+  return { ...prev, game, handsInGame: 0, needsChoice: false };
+}
+
+/**
+ * Before each hand of a mixed game: move to the next game once an orbit is
+ * done. In dealer's choice the new button picks: a bot picks one of the
+ * games at random, the hero gets asked (needsChoice) and the deal waits.
+ */
+function rotate(s: SessionState, rng: Rng) {
+  const g = s.config.game;
+  if (!isMixed(g)) return;
+  const first = s.handNumber === 0;
+  if (!first && s.handsInGame < orbitLength(s)) return;
+  const list = MIXED_BY_ID[g].games;
+  if (g === 'dealers') {
+    const n = s.seats.length;
+    let b = (s.button + 1) % n;
+    while (s.seats[b].place !== null || s.seats[b].stack <= 0) b = (b + 1) % n;
+    if (s.seats[b].isHero) { s.needsChoice = true; return; }
+    s.game = list[Math.floor(rng() * list.length)];
+  } else if (!first) {
+    s.game = list[(list.indexOf(s.game) + 1) % list.length];
+  }
+  s.handsInGame = 0;
 }
 
 export function currentBlinds(s: SessionState): BlindLevel {
@@ -126,6 +188,9 @@ const alive = (s: SessionState) => s.seats.map((x, i) => (x.stack > 0 && x.place
 export function nextHand(prev: SessionState, seed: number = randomSeed()): SessionState {
   const s: SessionState = { ...prev, seats: prev.seats.map((x) => ({ ...x })) };
   if (s.finished) return s;
+  if (!s.needsChoice) rotate(s, makeRng(seed ^ 0x5eed));
+  // The deal waits for the hero to pick a game (dealer's choice).
+  if (s.needsChoice) { s.hand = null; return s; }
 
   if (s.config.mode === 'cash') {
     // Bots who go broke reload; short bots top back up, the way most cash players do.
@@ -150,22 +215,33 @@ export function nextHand(prev: SessionState, seed: number = randomSeed()): Sessi
     s.level = Math.floor((s.handNumber - 1) / (s.config.handsPerLevel ?? 10));
   }
   const tBlinds = currentBlinds(s);
-  // Limit and pot-limit games here play without antes (Omaha events usually have none).
-  const limit = s.config.structure === 'limit' || s.config.structure === 'pot-limit';
-  const handSeats = live;
+  const game = gameInfo(s);
+  const stakes = stakesFor(game, tBlinds.bb, tBlinds.ante);
+  // Stud seats seven and draw games six: extra players sit this game out, farthest from the hero first.
+  let handSeats = live;
+  if (handSeats.length > game.maxSeats) {
+    const hero = s.seats.findIndex((x) => x.isHero);
+    const dist = (i: number) => Math.min((i - hero + n) % n, (hero - i + n) % n);
+    const keep = handSeats.slice().sort((a, b) => dist(a) - dist(b) || a - b).slice(0, game.maxSeats);
+    if (!keep.includes(s.button)) keep[keep.length - 1] = s.button;
+    handSeats = handSeats.filter((i) => keep.includes(i));
+  }
   const buttonIdx = handSeats.indexOf(s.button);
   s.handSeats = handSeats;
+  s.handsInGame += 1;
   s.hand = startHand({
     players: handSeats.map((si) => ({ id: s.seats[si].id, name: s.seats[si].name, stack: s.seats[si].stack, isHero: s.seats[si].isHero })),
     button: buttonIdx,
-    sb: tBlinds.sb,
-    bb: tBlinds.bb,
-    ante: limit ? 0 : tBlinds.ante,
-    anteType: !limit && tBlinds.ante > 0 ? 'bb' : 'none',
+    sb: stakes.sb,
+    bb: stakes.bb,
+    ante: stakes.ante,
+    anteType: stakes.anteType,
     seed,
     handNumber: s.handNumber,
-    structure: s.config.structure ?? 'no-limit',
-    variant: s.config.variant ?? 'holdem',
+    structure: game.structure as BettingStructure,
+    variant: game.variant,
+    split: game.split ?? 'none',
+    draws: game.draws,
   });
   return s;
 }

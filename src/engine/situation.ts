@@ -56,8 +56,7 @@ export function situationFor(s: HandState, i: number): Situation {
   // Postflop order runs from the seat left of the button; the button acts last.
   const order = (j: number) => (j - s.button - 1 + n) % n;
   const inPosition = opponents.every((j) => order(j) < order(i));
-  const streets = ['preflop', 'flop', 'turn', 'river'] as const;
-  const prev = streets[streets.indexOf(s.street) - 1];
+  const prev = s.streets[s.streets.indexOf(s.street) - 1];
   const hasInitiative = prev ? s.aggressorByStreet[prev] === i : false;
   const facingAllIn = toCall > 0 && s.players.some((p, j) => j !== i && !p.folded && p.allIn && p.committed === s.currentBet);
   return {

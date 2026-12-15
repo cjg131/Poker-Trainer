@@ -1,3 +1,4 @@
+import type { TableGame } from '../games/registry';
 import { Lineup } from '../bots/styles';
 import { HandReview, Verdict } from '../coach/analyze';
 import { ConceptId, CONCEPTS } from '../content/concepts';
@@ -40,20 +41,9 @@ export interface ProfileSettings {
 export const fourColorOn = (p: Pick<Profile, 'track' | 'settings'>): boolean =>
   p.settings.fourColor ?? (p.track === 'little' || p.track === 'kid');
 
-/** Games the table can deal today. */
-export type TableGame = 'nlhe' | 'limit-holdem' | 'plo';
-export const TABLE_GAMES: { id: TableGame; label: string }[] = [
-  { id: 'nlhe', label: "No-limit hold'em" },
-  { id: 'limit-holdem', label: "Limit hold'em" },
-  { id: 'plo', label: 'Pot-limit Omaha' },
-];
-
-/** Engine settings for each table game. */
-export function tableRules(game: TableGame | undefined): { structure: 'no-limit' | 'limit' | 'pot-limit'; variant: 'holdem' | 'omaha' } {
-  if (game === 'limit-holdem') return { structure: 'limit', variant: 'holdem' };
-  if (game === 'plo') return { structure: 'pot-limit', variant: 'omaha' };
-  return { structure: 'no-limit', variant: 'holdem' };
-}
+/** Games the table can deal: see src/games/registry.ts. */
+export type { TableGame } from '../games/registry';
+export { TABLE_GAMES } from '../games/registry';
 
 export interface SessionLog {
   date: string;

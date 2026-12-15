@@ -254,8 +254,8 @@
    "start": 565
   },
   {
-   "videoId": "3RQ5CyN_VGE",
-   "start": 1990
+   "videoId": "WoitGBgaJMM",
+   "start": 895
   }
  ],
  "bluffing": [
@@ -272,12 +272,12 @@
    "start": 610
   },
   {
-   "videoId": "rXISlcd1JB4",
-   "start": 1165
-  },
-  {
    "videoId": "6uLRIiDpmIY",
    "start": 2725
+  },
+  {
+   "videoId": "WX-s9ypxPbc",
+   "start": 3955
   }
  ],
  "blockers": [
@@ -290,16 +290,16 @@
    "start": 595
   },
   {
-   "videoId": "CCoGh1koAMY",
-   "start": 595
-  },
-  {
    "videoId": "6RmKWVgDAf4",
    "start": 130
   },
   {
    "videoId": "uHyvrdyjOJ8",
    "start": 760
+  },
+  {
+   "videoId": "n_j89bYzXNM",
+   "start": 1045
   }
  ],
  "overbets": [
@@ -629,6 +629,10 @@
   {
    "videoId": "-cu4kQhARJI",
    "start": 730
+  },
+  {
+   "videoId": "6cq-GqJmPmQ",
+   "start": 460
   }
  ],
  "plo-basics": [
@@ -691,16 +695,16 @@
    "start": 835
   },
   {
+   "videoId": "sO4XWaHBgA4",
+   "start": 295
+  },
+  {
    "videoId": "-q_Fb7Ya3M8",
    "start": 655
   },
   {
    "videoId": "DNhRB06Uvhw",
    "start": 220
-  },
-  {
-   "videoId": "Nb1Rmscjdig",
-   "start": 835
   }
  ],
  "plo-blockers": [
@@ -719,6 +723,372 @@
   {
    "videoId": "AVPrd1DCGGE",
    "start": 895
+  }
+ ],
+ "o8-basics": [
+  {
+   "videoId": "o4xGWex4lms",
+   "start": 0
+  },
+  {
+   "videoId": "tZ7hXbIudXY",
+   "start": 70
+  },
+  {
+   "videoId": "tEf-8cP-4js",
+   "start": 1525
+  },
+  {
+   "videoId": "CCoGh1koAMY",
+   "start": 1060
+  },
+  {
+   "videoId": "V9e8xRduKLk",
+   "start": 835
+  }
+ ],
+ "o8-starting-hands": [
+  {
+   "videoId": "o4xGWex4lms",
+   "start": 745
+  },
+  {
+   "videoId": "yU7YSiu4vfE",
+   "start": 1075
+  },
+  {
+   "videoId": "-DrVJ0Zl2zQ",
+   "start": 790
+  },
+  {
+   "videoId": "HxrDXWmp1Y8",
+   "start": 475
+  },
+  {
+   "videoId": "pKKRWuwNC9Y",
+   "start": 730
+  }
+ ],
+ "o8-scooping": [
+  {
+   "videoId": "o4xGWex4lms",
+   "start": 700
+  }
+ ],
+ "bigo-basics": [
+  {
+   "videoId": "LocsuYUyPbE",
+   "start": 190
+  },
+  {
+   "videoId": "lpnVExPH22Q",
+   "start": 340
+  },
+  {
+   "videoId": "MJGJNh-e1ag",
+   "start": 970
+  },
+  {
+   "videoId": "BkX4mr6vkhk",
+   "start": 1060
+  }
+ ],
+ "stud-basics": [
+  {
+   "videoId": "uH4cxjbdokM",
+   "start": 145
+  },
+  {
+   "videoId": "55b8OjqKDsA",
+   "start": 100
+  },
+  {
+   "videoId": "fYdCpXnoF7Y",
+   "start": 715
+  },
+  {
+   "videoId": "HHeeZAgemOg",
+   "start": 235
+  },
+  {
+   "videoId": "MJGJNh-e1ag",
+   "start": 940
+  }
+ ],
+ "stud-starting-hands": [
+  {
+   "videoId": "uH4cxjbdokM",
+   "start": 355
+  },
+  {
+   "videoId": "3tFK4lDZO5Y",
+   "start": 1255
+  },
+  {
+   "videoId": "clE5yrkNmKY",
+   "start": 430
+  },
+  {
+   "videoId": "2dhTqx4JD48",
+   "start": 790
+  }
+ ],
+ "stud-live-cards": [
+  {
+   "videoId": "uH4cxjbdokM",
+   "start": 385
+  },
+  {
+   "videoId": "uiLYZt34nx4",
+   "start": 700
+  },
+  {
+   "videoId": "Z2-RxrNNar8",
+   "start": 175
+  },
+  {
+   "videoId": "JaLSxF32vrY",
+   "start": 580
+  }
+ ],
+ "stud-reading-boards": [
+  {
+   "videoId": "55b8OjqKDsA",
+   "start": 475
+  },
+  {
+   "videoId": "x-j7xY6nlyQ",
+   "start": 565
+  },
+  {
+   "videoId": "uH4cxjbdokM",
+   "start": 145
+  }
+ ],
+ "stud8-basics": [
+  {
+   "videoId": "uiLYZt34nx4",
+   "start": 295
+  },
+  {
+   "videoId": "nvPzYVuPEK0",
+   "start": 1135
+  },
+  {
+   "videoId": "CCoGh1koAMY",
+   "start": 1045
+  },
+  {
+   "videoId": "MJGJNh-e1ag",
+   "start": 1435
+  }
+ ],
+ "razz-basics": [
+  {
+   "videoId": "Z2-RxrNNar8",
+   "start": 40
+  },
+  {
+   "videoId": "F9hr3NppgHE",
+   "start": 1000
+  }
+ ],
+ "razz-starting-hands": [
+  {
+   "videoId": "Z2-RxrNNar8",
+   "start": 340
+  },
+  {
+   "videoId": "MC-Ppd39dqE",
+   "start": 205
+  }
+ ],
+ "razz-reading-boards": [
+  {
+   "videoId": "Z2-RxrNNar8",
+   "start": 745
+  },
+  {
+   "videoId": "XZYNtYNYUJ0",
+   "start": 610
+  },
+  {
+   "videoId": "3tFK4lDZO5Y",
+   "start": 1270
+  },
+  {
+   "videoId": "HHeeZAgemOg",
+   "start": 205
+  },
+  {
+   "videoId": "LqK3D6Wyniw",
+   "start": 625
+  }
+ ],
+ "td-basics": [
+  {
+   "videoId": "Q490yZvCN-E",
+   "start": 610
+  },
+  {
+   "videoId": "fUVnQGaJyjw",
+   "start": 565
+  },
+  {
+   "videoId": "PWuK5kdXMgE",
+   "start": 655
+  },
+  {
+   "videoId": "fSu-ViiWPY8",
+   "start": 955
+  },
+  {
+   "videoId": "fYdCpXnoF7Y",
+   "start": 370
+  }
+ ],
+ "td-starting-hands": [
+  {
+   "videoId": "Q490yZvCN-E",
+   "start": 730
+  },
+  {
+   "videoId": "9PrwdvtqjLo",
+   "start": 925
+  },
+  {
+   "videoId": "HxrDXWmp1Y8",
+   "start": 970
+  },
+  {
+   "videoId": "RBk-G0B_tu4",
+   "start": 700
+  },
+  {
+   "videoId": "rXISlcd1JB4",
+   "start": 535
+  }
+ ],
+ "td-drawing": [
+  {
+   "videoId": "Q490yZvCN-E",
+   "start": 235
+  },
+  {
+   "videoId": "NAIXA2YemMM",
+   "start": 745
+  },
+  {
+   "videoId": "rMOmou4kATI",
+   "start": 550
+  },
+  {
+   "videoId": "PWuK5kdXMgE",
+   "start": 490
+  },
+  {
+   "videoId": "tEf-8cP-4js",
+   "start": 1090
+  }
+ ],
+ "sd-basics": [
+  {
+   "videoId": "rMOmou4kATI",
+   "start": 715
+  },
+  {
+   "videoId": "gDWWQUWwxbA",
+   "start": 430
+  },
+  {
+   "videoId": "hPJDNC6Km_s",
+   "start": 295
+  },
+  {
+   "videoId": "6SD8A1edAFo",
+   "start": 745
+  },
+  {
+   "videoId": "PWuK5kdXMgE",
+   "start": 2755
+  }
+ ],
+ "a5-basics": [
+  {
+   "videoId": "fUVnQGaJyjw",
+   "start": 565
+  },
+  {
+   "videoId": "K047oCe1ahs",
+   "start": 1075
+  },
+  {
+   "videoId": "fYdCpXnoF7Y",
+   "start": 370
+  }
+ ],
+ "badugi-basics": [
+  {
+   "videoId": "hPJDNC6Km_s",
+   "start": 340
+  },
+  {
+   "videoId": "fYdCpXnoF7Y",
+   "start": 985
+  }
+ ],
+ "sdeck-basics": [
+  {
+   "videoId": "E_SJ7aJ0ilE",
+   "start": 160
+  },
+  {
+   "videoId": "kTUOroNmHJk",
+   "start": 115
+  },
+  {
+   "videoId": "9kimzl4SyDA",
+   "start": 670
+  }
+ ],
+ "mixed-games": [
+  {
+   "videoId": "PWuK5kdXMgE",
+   "start": 1915
+  },
+  {
+   "videoId": "nHyrSxz2hGU",
+   "start": 10
+  },
+  {
+   "videoId": "NgtBtr_bCxE",
+   "start": 85
+  },
+  {
+   "videoId": "LocsuYUyPbE",
+   "start": 145
+  }
+ ],
+ "dealers-choice": [
+  {
+   "videoId": "BkX4mr6vkhk",
+   "start": 220
+  },
+  {
+   "videoId": "MJGJNh-e1ag",
+   "start": 910
+  },
+  {
+   "videoId": "1BhS36rrjGw",
+   "start": 250
+  },
+  {
+   "videoId": "7t6SVRqe-Kc",
+   "start": 235
+  },
+  {
+   "videoId": "PWuK5kdXMgE",
+   "start": 190
   }
  ]
 }

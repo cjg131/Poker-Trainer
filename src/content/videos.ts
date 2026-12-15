@@ -369,7 +369,7 @@ export const VIDEOS: Video[] = [
   "title": "PART 3!!! PLO and MIXED GAMES Hand Breakdowns, Strategy, and Analysis from the 2021 WSOP",
   "seconds": 1898,
   "series": "hand-breakdowns",
-  "game": "plo"
+  "game": "mixed"
  },
  {
   "id": "RqXl-2jA0K4",
@@ -754,7 +754,7 @@ export const VIDEOS: Video[] = [
   "title": "How to Play 2-7 Triple Draw",
   "seconds": 1095,
   "series": "how-to-play",
-  "game": "27-triple-draw"
+  "game": "27td"
  },
  {
   "id": "uiLYZt34nx4",
@@ -951,6 +951,188 @@ export const VIDEOS: Video[] = [
   "seconds": 159,
   "series": "quick-tips",
   "game": "nlhe"
+ },
+ {
+  "id": "lpnVExPH22Q",
+  "title": "STRAIGHT FLUSH!!! BACK in ACTION - 2022 WSOP Poker Vlog Day 38",
+  "seconds": 1424,
+  "series": "other-games",
+  "game": "mixed"
+ },
+ {
+  "id": "XZYNtYNYUJ0",
+  "title": "RAZZING IVEY DEEP in a 10k! - Daniel Negreanu 2024 WSOP VLOG Day 24",
+  "seconds": 1125,
+  "series": "other-games",
+  "game": "razz"
+ },
+ {
+  "id": "fUVnQGaJyjw",
+  "title": "Alcohol and Triple Draw - 2018 WSOP VLOG DAY 2",
+  "seconds": 1041,
+  "series": "other-games",
+  "game": "27td"
+ },
+ {
+  "id": "NAIXA2YemMM",
+  "title": "Missing The Twerk Party for a $1500 2- 7 Triple Draw -  WSOP VLOG DAY 15",
+  "seconds": 1058,
+  "series": "other-games",
+  "game": "27td"
+ },
+ {
+  "id": "-DrVJ0Zl2zQ",
+  "title": "Clear Intention LFG-PLO8 FINAL TABLE - 2018 WSOP VLOG DAY 28",
+  "seconds": 1192,
+  "series": "other-games",
+  "game": "plo8"
+ },
+ {
+  "id": "nHyrSxz2hGU",
+  "title": "8 Game - The Game of Kings  WSOP VLOG DAY 11",
+  "seconds": 981,
+  "series": "other-games",
+  "game": "mixed"
+ },
+ {
+  "id": "fYdCpXnoF7Y",
+  "title": "DEEP RUN in the Dealer’s Choice with Phil Hellmuth - 2024 WSOP Paradise VLOG Day 4",
+  "seconds": 1391,
+  "series": "other-games",
+  "game": "mixed"
+ },
+ {
+  "id": "yU7YSiu4vfE",
+  "title": "They Ain’t Getting My Chips! $10k PLO8 - 2018 WSOP VLOG DAY 29",
+  "seconds": 1215,
+  "series": "other-games",
+  "game": "plo8"
+ },
+ {
+  "id": "MJGJNh-e1ag",
+  "title": "Battling IVEY & HELLMUTH DEEP in the DEALERS CHOICE! - Daniel Negreanu 2024 WSOP VLOG Day 8",
+  "seconds": 1912,
+  "series": "other-games",
+  "game": "mixed"
+ },
+ {
+  "id": "PWuK5kdXMgE",
+  "title": "WSOP 2023 Preview, Biggest Main Event Ever? Mixed Game Strat With DNegs - DAT Poker Pod Ep #138",
+  "seconds": 4152,
+  "series": "quick-tips",
+  "game": "mixed"
+ },
+ {
+  "id": "K047oCe1ahs",
+  "title": "FINAL TABLE TIME!!! - 2021 DNegs WSOP Poker VLOG Day 19",
+  "seconds": 1499,
+  "series": "other-games",
+  "game": "mixed"
+ },
+ {
+  "id": "E_SJ7aJ0ilE",
+  "title": "FOLDING KINGS PRE-FLOP?!!! 10K Short Deck Day 2 - 2022 WSOP Poker Vlog Day 30",
+  "seconds": 1732,
+  "series": "other-games",
+  "game": "shortdeck"
+ },
+ {
+  "id": "hPJDNC6Km_s",
+  "title": "$10k Dealers Choice Day 2- WSOP VLOG DAY 8",
+  "seconds": 666,
+  "series": "other-games",
+  "game": "mixed"
+ },
+ {
+  "id": "PZUIH11EjZo",
+  "title": "STUD is not a Young Man’s Game - 2019 WSOP VLOG DAY 10",
+  "seconds": 1031,
+  "series": "other-games",
+  "game": "stud"
+ },
+ {
+  "id": "9PrwdvtqjLo",
+  "title": "CHIPLEADER IN MY BEST GAME and more IVEY!!! - 2022 WSOP Poker Vlog Day 15",
+  "seconds": 1899,
+  "series": "other-games",
+  "game": "27td"
+ },
+ {
+  "id": "BkX4mr6vkhk",
+  "title": "Pick a Game, Any Game! $10k Dealers Choice - 2019 WSOP VLOG DAY 17",
+  "seconds": 1260,
+  "series": "other-games",
+  "game": "mixed"
+ },
+ {
+  "id": "F9hr3NppgHE",
+  "title": "Going Deep in the $10k Razz - 2019 WSOP VLOG DAY 30",
+  "seconds": 1265,
+  "series": "other-games",
+  "game": "razz"
+ },
+ {
+  "id": "rMOmou4kATI",
+  "title": "Bad hands Good. Good hands Bad. 2-7 NL Day 2 - 2019 WSOP VLOG DAY 8",
+  "seconds": 1122,
+  "series": "other-games",
+  "game": "27sd"
+ },
+ {
+  "id": "_YcHG4iNxEE",
+  "title": "My absolute FAVORITE game Stud 8! - WSOP VLOG DAY 25",
+  "seconds": 1146,
+  "series": "other-games",
+  "game": "stud8"
+ },
+ {
+  "id": "kTUOroNmHJk",
+  "title": "Short Deck & Online Bracelet Events? OK. - 2019 WSOP VLOG DAY 5",
+  "seconds": 1154,
+  "series": "other-games",
+  "game": "shortdeck"
+ },
+ {
+  "id": "9kimzl4SyDA",
+  "title": "Making a Run with PHIL IVEY in the 25k Shortdeck - 2019 WSOPE VLOG DAY 8",
+  "seconds": 1019,
+  "series": "other-games",
+  "game": "shortdeck"
+ },
+ {
+  "id": "LocsuYUyPbE",
+  "title": "Another DEEP RUN in Mixed OMAHA - 2021 DNegs WSOP Poker VLOG Day 12",
+  "seconds": 1214,
+  "series": "other-games",
+  "game": "mixed"
+ },
+ {
+  "id": "gDWWQUWwxbA",
+  "title": "BATTLING THE CHAINSAW in the $10,000 2-7 - 2021 DNegs WSOP Poker VLOG Day 31",
+  "seconds": 1122,
+  "series": "other-games",
+  "game": "27sd"
+ },
+ {
+  "id": "x-j7xY6nlyQ",
+  "title": "STUD Final Table CHIP LEADER! - 2019 WSOP DAY 22",
+  "seconds": 1380,
+  "series": "quick-tips",
+  "game": "stud"
+ },
+ {
+  "id": "MC-Ppd39dqE",
+  "title": "RAZZING PHIL IVEY! - 2022 WSOP Poker Vlog Day 44",
+  "seconds": 1646,
+  "series": "other-games",
+  "game": "razz"
+ },
+ {
+  "id": "tZ7hXbIudXY",
+  "title": "$10k Omaha 8 Championship - 2018 WSOP VLOG DAY 3",
+  "seconds": 851,
+  "series": "other-games",
+  "game": "o8"
  }
 ];
 
@@ -969,6 +1151,7 @@ export const SERIES_NAMES: Record<string, string> = {
   'hand-breakdowns': 'WSOP Hand Breakdowns',
   'how-to-play': 'How to Play (game rules and strategy)',
   'quick-tips': 'Quick Strategy Tips',
+  'other-games': 'Stud, Razz, Draw, Hi-Lo and Mixed Games (WSOP vlogs)',
 };
 
 export function youtubeUrl(id: string, startSec?: number): string {

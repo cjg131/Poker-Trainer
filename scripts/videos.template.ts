@@ -30,6 +30,7 @@ export const SERIES_NAMES: Record<string, string> = {
   'hand-breakdowns': 'WSOP Hand Breakdowns',
   'how-to-play': 'How to Play (game rules and strategy)',
   'quick-tips': 'Quick Strategy Tips',
+  'other-games': 'Stud, Razz, Draw, Hi-Lo and Mixed Games (WSOP vlogs)',
 };
 
 export function youtubeUrl(id: string, startSec?: number): string {

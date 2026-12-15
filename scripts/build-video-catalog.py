@@ -15,10 +15,14 @@ SERIES = [
     ('Hand Breakdowns', 'hand-breakdowns'), ('Showdown', 'pgt-reviews'), ('How to Play', 'how-to-play'),
 ]
 GAMES = [
-    ('2-7', '27-triple-draw'), ('stud hi-lo', 'stud8'), ('omaha hi-lo', 'o8'), ('razz', 'razz'),
-    ('limit hold', 'limit-holdem'), ('pot limit omaha', 'plo'), ('7 card stud', 'stud'), ('stud hand', 'stud'),
-    ('plo', 'plo'), ('mixed games', 'mixed'),
+    ('triple draw', '27td'), ('2-7 nl', '27sd'), ('2-7', '27sd'), ('stud hi-lo', 'stud8'), ('stud 8', 'stud8'), ('stud/omaha 8', 'stud8'),
+    ('omaha hi-lo', 'o8'), ('omaha 8', 'o8'), ('plo8', 'plo8'), ('razz', 'razz'),
+    ('limit hold', 'limit-holdem'), ('pot limit omaha', 'plo'), ('7 card stud', 'stud'), ('stud hand', 'stud'), ('stud', 'stud'),
+    ('short deck', 'shortdeck'), ('shortdeck', 'shortdeck'), ("dealer's choice", 'mixed'), ('dealers choice', 'mixed'),
+    ('dealer’s choice', 'mixed'), ('8 game', 'mixed'), ('mixed game', 'mixed'), ('mixed omaha', 'mixed'), ('plo', 'plo'), ('mixed games', 'mixed'),
 ]
+# Vlogs whose titles do not say which game they teach (checked against the transcripts).
+OVERRIDES = {'lpnVExPH22Q': 'mixed', 'K047oCe1ahs': 'mixed', '9PrwdvtqjLo': '27td'}
 
 
 def series(t):
@@ -37,7 +41,11 @@ def game(t):
 
 rows = [l.rstrip('\n').split('\t') for l in open('scripts/teaching-videos.tsv', encoding='utf-8') if l.strip()]
 out = [{'id': v, 'title': t.strip(), 'seconds': int(float(d)) if d not in ('NA', '') else 0,
-        'series': series(t), 'game': game(t)} for v, d, t in rows]
+        'series': series(t), 'game': OVERRIDES.get(v, game(t))} for v, d, t in rows]
+# Vlogs about the non-hold'em games get their own shelf instead of "Quick Strategy Tips".
+for o in out:
+    if o['series'] == 'quick-tips' and o['game'] not in ('nlhe', 'plo', 'limit-holdem') and 'VLOG' in o['title'].upper():
+        o['series'] = 'other-games'
 tmpl = open('scripts/videos.template.ts', encoding='utf-8').read()
 open('src/content/videos.ts', 'w', encoding='utf-8').write(tmpl.replace('__VIDEOS__', json.dumps(out, indent=1, ensure_ascii=False)))
 print(f'{len(out)} videos written')

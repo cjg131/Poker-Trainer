@@ -27,7 +27,7 @@ const q = (question: string, options: string[], answer: number, explain: string,
 const read = (text: string, kidText?: string, cards?: string[]): LessonStep => ({ kind: 'read', text, kidText, cards });
 const video = (conceptId: ConceptId): LessonStep => ({ kind: 'video', conceptId });
 
-export const UNITS = ['Basics', 'Before the flop', 'After the flop', 'Tournaments', 'Advanced', 'Mindset', "Limit hold'em", 'Pot-limit Omaha'];
+export const UNITS = ['Basics', 'Before the flop', 'After the flop', 'Tournaments', 'Advanced', 'Mindset', "Limit hold'em", 'Pot-limit Omaha', 'Omaha hi-lo', 'Stud and razz', 'Draw games', 'Short deck and mixed games'];
 
 export const LESSONS: Lesson[] = [
   // ---------- Basics ----------
@@ -382,6 +382,178 @@ export const LESSONS: Lesson[] = [
       q('Top two pair on a flop with a flush draw and straight draws, against a big bet. In Omaha you should:', ["Get it all in, top two is huge", 'Be careful: against big draws top two can be an underdog'], 1, 'Big draws in Omaha can have 15 or more outs and be the favorite. Wait for a safe turn before going big.', { cards: ['Th', '9d', '6h', '5d'], board: ['Ts', '9c', '3s'] }),
       q('You hold K♥ Q♥ in your four cards and make a flush. Why be careful?', ['Flushes always win', 'Someone with the A♥ and another heart has a bigger flush'], 1, 'In Omaha flushes are common. Only the ace-high flush is the nuts.'),
       q('Three hearts are on the board. You have the A♥ and no other heart. What do you know?', ['You have the nut flush', 'Nobody else can have the nut flush'], 1, 'You hold the card the nut flush needs. That makes a big bet a strong bluff.', { cards: ['Ah', 'Kc', 'Kd', '9s'], board: ['Qh', '7h', '2h'] }),
+    ],
+  },
+  // ---------- Omaha hi-lo and Big O ----------
+  {
+    id: 'o8-how-it-works', unit: 'Omaha hi-lo', title: 'Two halves: high and low', minTrack: 'kid', concept: 'o8-basics',
+    steps: [
+      read('Omaha hi-lo deals four cards like Omaha. At showdown the pot is cut in half: the best high hand gets one half and the best low hand gets the other. A low is five different cards, all 8 or lower, and aces count low, so A-2-3-4-5 is the best low. You still use exactly two cards from your hand and three from the board, and you can pick different cards for the high and the low. If the board does not have three different cards 8 or lower, nobody makes a low and the high hand takes everything.',
+        'In Omaha hi-lo the pot is cut in half. The best hand wins one half and the lowest hand wins the other half. A low hand must be five different cards that are 8 or smaller. Ace is the smallest card.', ['Ah', '2d', 'Kc', 'Ks']),
+      video('o8-basics'),
+      q('You hold A♥ 3♦ Q♣ Q♠. The board is K♠ 9♦ 6♣ 4♥ 2♣. Do you have a low?', ['Yes: 6-4-3-2-A', 'No'], 0, 'Use A and 3 from your hand with 6, 4 and 2 from the board: 6-4-3-2-A, a strong low.', { cards: ['Ah', '3d', 'Qc', 'Qs'], board: ['Ks', '9d', '6c', '4h', '2c'] }),
+      q('The board is K♠ Q♦ 9♣ 7♥ 2♣. Can anyone make a low?', ['Yes', 'No: the board has only two cards 8 or lower'], 1, 'A low needs three different low cards on the board. With only the 7 and the 2, the high hand scoops.', { board: ['Ks', 'Qd', '9c', '7h', '2c'] }),
+      q('For the low half, how many cards from your hand do you use?', ['Exactly two', 'Any number', 'Exactly three'], 0, 'Two from your hand, three from the board, for the high and the low alike.'),
+    ],
+  },
+  {
+    id: 'o8-good-hands', unit: 'Omaha hi-lo', title: 'Hands that scoop', minTrack: 'kid', concept: 'o8-starting-hands',
+    steps: [
+      read('The best hi-lo hands can win both halves. A-2 is the key: it makes the best possible low. Add a third low card (A-2-3 or A-2-4) and you are protected when the board pairs one of your low cards. Add a suited ace and you also have the best flush draw. Big cards like K-Q-J-10 can win the high half, but middle cards like 7-8-9-10 are trouble: they rarely make a low and lose the high to bigger hands.',
+        'The best hands have an Ace and a 2 together. That makes the best low. Even better if the Ace has a buddy of the same suit for a flush.', ['Ah', '2h', '3d', 'Kc']),
+      video('o8-starting-hands'),
+      q('Which hand is best in Omaha hi-lo?', ['A♥ 2♥ 3♦ K♣', '8♠ 9♠ 10♦ J♦', 'Q♣ Q♦ 7♥ 6♥'], 0, 'A-2-3 with a suited ace can make the nut low and the nut flush: a scooping hand.'),
+      q('Why are cards like 8-9-10-J weak in hi-lo?', ['They make no low and lose the high to bigger straights', 'They are the best cards'], 0, 'They play for half the pot at most, and often lose that half too.'),
+    ],
+  },
+  {
+    id: 'o8-scoop', unit: 'Omaha hi-lo', title: 'Play to scoop, not to split', minTrack: 'teen', concept: 'o8-scooping',
+    steps: [
+      read('The money in split games comes from scooping the whole pot. Winning half is often barely a profit, and if another player has the same low you each get a quarter, which can be less than you put in. That is called getting quartered. Push hard when you hold the nut low and a draw at the high, or the nut high and a draw at the low (a freeroll). Be careful chasing a low that is not the best one.'),
+      video('o8-scooping'),
+      q('Three players put in 10 each (pot 30). You and one other player tie for low and lose the high. How much do you get back?', ['15', '7.5, less than you put in', '30'], 1, 'The low half is 15, split two ways: 7.5. You put in 10, so you lost chips while "winning" a quarter.'),
+      q('You have the nut low and a flush draw. Should you build the pot?', ['Yes: half is locked, and the flush wins the rest', 'No, wait for the river'], 0, 'With half the pot nearly locked up and a draw to the other half, you are freerolling.'),
+    ],
+  },
+  {
+    id: 'bigo-five-cards', unit: 'Omaha hi-lo', title: 'Big O: five cards', minTrack: 'teen', concept: 'bigo-basics',
+    steps: [
+      read('Big O is pot-limit Omaha hi-lo with five hole cards. You still use exactly two from your hand and three from the board. Five cards mean more combinations for everyone, so the nut low and the nut flush show up far more often and second-best hands lose more. Many players limp and see flops; the big money goes in after the flop when someone has the nuts plus a draw.'),
+      video('bigo-basics'),
+      q('How many hole cards must you use in Big O?', ['Exactly two', 'Exactly three', 'Any number'], 0, 'Same rule as every Omaha game: two from your hand, three from the board.'),
+      q('Compared with four-card Omaha hi-lo, second-best hands in Big O are:', ['Stronger', 'Weaker, because everyone has more cards'], 1, 'With five cards each, someone holds the nuts much more often.'),
+    ],
+  },
+  // ---------- Stud and razz ----------
+  {
+    id: 'stud-how-it-works', unit: 'Stud and razz', title: 'Seven card stud', minTrack: 'kid', concept: 'stud-basics',
+    steps: [
+      read('Stud has no shared board. Everyone antes, then gets two cards down and one up. The lowest upcard must bring it in with a small bet, and others can call, fold, or complete to a full small bet. Fourth, fifth and sixth street are dealt face up, and seventh street face down. From fourth street on, the best hand showing acts first. Bets are small on third and fourth street and double from fifth street. Your best five of seven cards wins.',
+        'In stud you get seven cards. Four are face up so everyone sees them, and three are secret. There are no shared cards in the middle. Your best five cards win.', ['9h', '9s', 'Kd']),
+      video('stud-basics'),
+      q('How many of your seven cards can the other players see?', ['Two', 'Four', 'Seven'], 1, 'Third, fourth, fifth and sixth street cards are face up: four cards.'),
+      q('Who pays the bring-in on third street?', ['The highest upcard', 'The lowest upcard', 'The player left of the dealer'], 1, 'In stud and stud hi-lo the lowest card showing brings it in. (In razz it is the highest.)'),
+      q('On fifth street, who acts first?', ['The best hand showing', 'The bring-in', 'Whoever has the button'], 0, 'From fourth street on, the strongest board acts first.'),
+    ],
+  },
+  {
+    id: 'stud-good-hands', unit: 'Stud and razz', title: 'Stud starting hands and live cards', minTrack: 'teen', concept: 'stud-starting-hands',
+    steps: [
+      read('Three of a kind on third street (rolled up) is the best start. Next are big pairs, then small pairs with a high kicker, then three cards to a flush or straight. Always look around: if the cards you need are showing in other hands, they are dead and your hand is weaker than it looks. A pair of nines with both other nines showing can only improve by making two pair.'),
+      video('stud-starting-hands'),
+      q('Which third-street hand is best?', ['(9♠ 9♥) 9♦', '(K♣ K♦) 7♥', '(A♥ 5♥) 9♥'], 0, 'Rolled-up trips are the best start in stud.'),
+      q('You have three spades. Five other spades are showing around the table. Your flush draw is:', ['Strong', 'Weak: only five spades are left in the deck'], 1, 'Thirteen spades minus your three minus five showing leaves five. Dead cards kill draws.'),
+      video('stud-live-cards'),
+    ],
+  },
+  {
+    id: 'stud8-how-it-works', unit: 'Stud and razz', title: 'Stud hi-lo', minTrack: 'teen', concept: 'stud8-basics',
+    steps: [
+      read('Stud hi-lo deals like seven card stud, but the pot splits between the best high hand and the best low, which needs five different cards 8 or lower. If nobody has a low, the high hand scoops. The best starts are three low cards with an ace, like A-2-3, because they can make a low plus a straight or flush. A big pair is fine early but gets worse when the low hands catch good cards.'),
+      video('stud8-basics'),
+      q('Which start is best in stud hi-lo?', ['A♠ 2♠ 3♠', 'K♣ K♦ 7♥', '9♥ 10♥ J♥'], 0, 'Three low suited cards with an ace can scoop with a low and a flush or straight.'),
+      q('A low hand in stud hi-lo needs:', ['Five different cards, 8 or lower', 'Any five cards under 10'], 0, 'Same 8-or-better rule as Omaha hi-lo.'),
+    ],
+  },
+  {
+    id: 'razz-how-it-works', unit: 'Stud and razz', title: 'Razz: lowest hand wins', minTrack: 'kid', concept: 'razz-basics',
+    steps: [
+      read('Razz is seven card stud where the lowest hand wins the whole pot. Aces are low, straights and flushes do not count, and pairs are bad. The best hand is A-2-3-4-5. To compare two lows, look at the highest card first: 7-6-5-4-3 beats 8-4-3-2-A because 7 is lower than 8. The highest upcard brings it in, and from fourth street on the lowest board acts first.',
+        'In razz the LOWEST hand wins. Ace is the smallest card. Pairs are bad. The best hand is A-2-3-4-5.', ['Ah', '2c', '3d', '4s', '5h']),
+      video('razz-basics'),
+      q('Which razz hand is better?', ['8-4-3-2-A', '7-6-5-4-3'], 1, 'Compare the top card first: a 7 low beats an 8 low.'),
+      q('Does a straight hurt you in razz?', ['Yes', 'No: straights and flushes do not count'], 1, 'A-2-3-4-5 is a straight, and it is still the best razz hand.'),
+      q('Who brings it in on third street in razz?', ['The lowest upcard', 'The highest upcard'], 1, 'The worst card showing (a king is the worst) pays the bring-in.'),
+    ],
+  },
+  {
+    id: 'razz-bricks', unit: 'Stud and razz', title: 'Razz starts and bricks', minTrack: 'teen', concept: 'razz-reading-boards',
+    steps: [
+      read('Start with three different low cards, 7 or lower, ideally with an ace or a deuce. A brick is a card that does not help: a high card or one that pairs you. Fourth and fifth street decide most razz hands, because one brick can flip who is ahead. When you catch a low card and the opponent catches a brick, bet. When you are drawing to a worse low than the one they show, fold.'),
+      video('razz-starting-hands'),
+      q('You hold A-3-5. Which fourth-street card is a brick?', ['K', '2', '4'], 0, 'A king does nothing for a low. The 2 and the 4 make a strong four-card low.'),
+      q('Which third-street hand is best in razz?', ['A-2-3', 'A-A-2', '9-10-J'], 0, 'Three different low cards. A pair or high cards are a fold.'),
+      video('razz-reading-boards'),
+    ],
+  },
+  // ---------- Draw games ----------
+  {
+    id: 'td-how-it-works', unit: 'Draw games', title: '2-7 triple draw', minTrack: 'kid', concept: 'td-basics',
+    steps: [
+      read('In deuce-to-seven lowball the worst hand wins. Aces are high, and straights and flushes count against you. The best hand is 7-5-4-3-2, not all one suit. Everyone gets five cards, and there are three draws: after each betting round you can throw away cards and get new ones. To compare two hands, look at the highest card first.',
+        'In 2-7 the worst hand wins. Aces are big cards here. Straights and flushes are bad. You can swap cards three times. The best hand is 7-5-4-3-2.', ['7c', '5d', '4h', '3s', '2c']),
+      video('td-basics'),
+      q('What is the best hand in 2-7?', ['A-2-3-4-5', '7-5-4-3-2 of mixed suits', '7-5-4-3-2 all hearts'], 1, 'Aces are high and straights count, so A-2-3-4-5 is a bad hand. All hearts would be a flush.'),
+      q('Which hand is better in 2-7?', ['8-6-4-3-2', '7-6-5-4-2'], 1, 'Top card first: a 7 beats an 8.'),
+      q('How many draws are there in triple draw?', ['One', 'Two', 'Three'], 2, 'Three draws, with four betting rounds.'),
+    ],
+  },
+  {
+    id: 'td-drawing', unit: 'Draw games', title: 'How many to draw', minTrack: 'teen', concept: 'td-drawing',
+    steps: [
+      read('Keep your lowest cards that do not pair and do not line up into a straight, and throw the rest. A deuce is a key card, because every 7-low needs one. Count how many cards each opponent draws: drawing fewer cards usually means ahead. Standing pat with nothing, called a snow, is a bluff that works best heads up against someone drawing two or more.'),
+      video('td-drawing'),
+      q('2-7 triple draw. You hold 2-3-4-7-K with two draws left. The standard play:', ['Draw one (the king)', 'Draw two', 'Stand pat'], 0, 'Keep 2-3-4-7, a smooth one-card draw, and throw the king.', { cards: ['2c', '3d', '4h', '7s', 'Kc'] }),
+      q('Your opponent stood pat and you are drawing one. Who is usually ahead?', ['The player who stood pat', 'You'], 0, 'A made hand beats a draw until the draw gets there.'),
+      q('What is a snow?', ['Standing pat on a bad hand as a bluff', 'Drawing five new cards'], 0, 'You keep your cards to represent a made hand.'),
+    ],
+  },
+  {
+    id: 'sd-single-draw', unit: 'Draw games', title: 'No-limit single draw', minTrack: 'adult', concept: 'sd-basics',
+    steps: [
+      read('No-limit 2-7 single draw uses the same hand rankings as triple draw, with one draw and no-limit betting. Pat hands are strong: a smooth 8 or 9 kept without drawing is often the best hand, and a one-card draw to a 7 is usually behind it. With only one draw, snowing and big bets after the draw are a large part of the game.'),
+      video('sd-basics'),
+      q('How many draws in single draw?', ['One', 'Three'], 0, 'One draw, then a final betting round.'),
+      q('Before the draw, a pat 9-low against a one-card draw to a 7 is usually:', ['Ahead', 'Behind'], 0, 'The drawing hand misses more often than it hits.'),
+    ],
+  },
+  {
+    id: 'a5-lowball', unit: 'Draw games', title: 'A-5 lowball', minTrack: 'teen', concept: 'a5-basics',
+    steps: [
+      read('In ace-to-five lowball, aces are low and straights and flushes do not count, so A-2-3-4-5 (the wheel) is the best hand. Pairs are still bad. It plays like 2-7 triple draw: five cards, three draws. Because straights do not hurt, wheel cards (A to 5) are the most valuable, and a 7 is much less useful than in 2-7.'),
+      video('a5-basics'),
+      q('Best hand in A-5 lowball?', ['A-2-3-4-5', '7-5-4-3-2', '2-3-4-5-6'], 0, 'The wheel. Straights and flushes do not count against you.'),
+      q('A-2-3-4-5 all spades in A-5 lowball is:', ['A flush, a bad hand', 'Still the best hand'], 1, 'Flushes are ignored in A-5.'),
+    ],
+  },
+  {
+    id: 'badugi-how-it-works', unit: 'Draw games', title: 'Badugi', minTrack: 'teen', concept: 'badugi-basics',
+    steps: [
+      read('Badugi deals four cards. You want four cards of different suits and different ranks, as low as possible, with aces low. That is a badugi, and the best one is 4-3-2-A of four different suits. Any four-card badugi beats any three-card hand. If two cards share a suit or a rank, only one counts. Three draws and four betting rounds, like triple draw.',
+        'In badugi you want four small cards with four different suits and four different numbers. Ace is the smallest. Four good cards beat three.', ['Ac', '2d', '3h', '4s']),
+      video('badugi-basics'),
+      q('Is A♠ 2♥ 3♦ 4♣ a badugi?', ['Yes, the best one', 'No'], 0, 'Four suits, four ranks, all low: the nuts.', { cards: ['As', '2h', '3d', '4c'] }),
+      q('A♠ 2♠ 3♦ 4♣: how many cards count?', ['Four', 'Three: two spades means one drops out'], 1, 'Only one spade counts, so it is a three-card hand (4-3-A).', { cards: ['As', '2s', '3d', '4c'] }),
+      q('Which wins: K♠ Q♥ J♦ 10♣ or a three-card A-2-3?', ['The four-card hand', 'The three-card hand'], 0, 'Any four-card badugi beats any three-card hand, however low.'),
+    ],
+  },
+  // ---------- Short deck and mixed games ----------
+  {
+    id: 'shortdeck-rules', unit: 'Short deck and mixed games', title: "Short deck hold'em", minTrack: 'teen', concept: 'sdeck-basics',
+    steps: [
+      read("Short deck is hold'em with the 2s through 5s removed, leaving 36 cards. Flushes get harder to make and straights easier, so a flush beats a full house, and in the common rules three of a kind beats a straight. The ace plays low in A-6-7-8-9. Everyone antes, and hands run closer together, so big pairs win less often and connected suited cards gain value."),
+      video('sdeck-basics'),
+      q('In short deck, which is better?', ['Flush', 'Full house'], 0, 'With fewer cards per suit, flushes are rarer, so they rank higher.'),
+      q('What is the lowest straight in short deck?', ['A-2-3-4-5', 'A-6-7-8-9', '6-7-8-9-10'], 1, 'The 2 through 5 are gone, so the ace wraps around to the 6.'),
+      q('How many cards are in a short deck?', ['36', '40', '52'], 0, 'Four ranks (2, 3, 4, 5) of four suits removed: 52 minus 16 is 36.'),
+    ],
+  },
+  {
+    id: 'mixed-games-intro', unit: 'Short deck and mixed games', title: 'Mixed games and HORSE', minTrack: 'teen', concept: 'mixed-games',
+    steps: [
+      read("Mixed games rotate through several games, usually one orbit each. HORSE is Hold'em, Omaha hi-lo, Razz, Stud and Stud Eight-or-better, all with limit betting. The 8-game mix adds 2-7 triple draw, no-limit hold'em and pot-limit Omaha. The skill is switching gears: each game has its own starting hands and betting, and most money is lost in a player's weakest game."),
+      video('mixed-games'),
+      q('What does the O in HORSE stand for?', ["Omaha hi-lo", 'Open-face', "Omaha high only"], 0, "Hold'em, Omaha hi-lo (eight or better), Razz, Stud, Stud Eight-or-better."),
+      q('Where do mixed-game players lose the most?', ['Their best game', 'Their weakest game'], 1, 'Learn the basics of every game in the rotation before polishing your favorite.'),
+    ],
+  },
+  {
+    id: 'dealers-choice-intro', unit: 'Short deck and mixed games', title: "Dealer's choice", minTrack: 'adult', concept: 'dealers-choice',
+    steps: [
+      read("In dealer's choice the player on the button picks the game for the orbit. Pick the game where your edge over this table is biggest, not just the one you like. Watch what others pick: it is usually their strongest game. And when one player is lost in a game, choosing it helps everyone at the table take that player's chips."),
+      video('dealers-choice'),
+      q("In dealer's choice, who picks the game?", ['The player on the button', 'The chip leader', 'The dealer, at random'], 0, 'Each new button picks the game for the next orbit.'),
+      q('An opponent always picks badugi. What does that tell you?', ['Badugi is probably their best game', 'Nothing'], 0, 'Players pick where they feel strongest. Be careful in their game and pick yours.'),
     ],
   },
 ];

@@ -22,7 +22,20 @@ export type ConceptId =
   | 'bubble' | 'big-stack' | 'mindset' | 'hand-reading-folds' | 'heads-up' | 'common-mistakes'
   | 'calling-down' | 'continuation-bet' | 'multiway' | 'player-types'
   | 'limit-basics' | 'limit-three-bet' | 'limit-aggression' | 'limit-river-calls'
-  | 'plo-basics' | 'plo-starting-hands' | 'plo-position' | 'plo-nut-hands' | 'plo-blockers';
+  | 'plo-basics' | 'plo-starting-hands' | 'plo-position' | 'plo-nut-hands' | 'plo-blockers'
+  | 'o8-basics' | 'o8-starting-hands' | 'o8-scooping' | 'bigo-basics'
+  | 'stud-basics' | 'stud-starting-hands' | 'stud-live-cards' | 'stud-reading-boards' | 'stud8-basics'
+  | 'razz-basics' | 'razz-starting-hands' | 'razz-reading-boards'
+  | 'td-basics' | 'td-starting-hands' | 'td-drawing' | 'sd-basics' | 'a5-basics' | 'badugi-basics'
+  | 'sdeck-basics' | 'mixed-games' | 'dealers-choice';
+
+/** Games a concept can belong to (a GameId from the registry, or 'mixed'). */
+export type ConceptGame = 'limit-holdem' | 'plo' | 'plo8' | 'o8' | 'bigo' | 'shortdeck' | 'stud' | 'stud8' | 'razz' | '27td' | '27sd' | 'a5td' | 'badugi' | 'mixed';
+
+/** The games a concept is filed under; hold'em concepts return ['nlhe']. */
+export function conceptGames(c: { game?: ConceptGame | ConceptGame[] }): string[] {
+  return c.game === undefined ? ['nlhe'] : Array.isArray(c.game) ? c.game : [c.game];
+}
 
 export interface VideoRef {
   id: string;
@@ -43,8 +56,11 @@ export interface Concept {
   videos: VideoRef[];
   /** Words the transcript indexer searches for. */
   keywords: string[];
-  /** Set for concepts that belong to one game only. Unset means it applies to hold'em in general. */
-  game?: 'limit-holdem' | 'plo';
+  /**
+   * Set for concepts that belong to other games. Unset means it applies to
+   * no-limit hold'em in general. 'mixed' marks mixed-game and dealer's choice ideas.
+   */
+  game?: ConceptGame | ConceptGame[];
 }
 
 export const CONCEPTS: Concept[] = [
@@ -446,6 +462,179 @@ export const CONCEPTS: Concept[] = [
     keyPoints: ['Ace of the flush suit alone: nobody has the nut flush', 'Holding the straight cards makes the nut straight less likely', 'You can call a flop with just the ace of the suit and bluff later', 'Only bluff players who can fold'],
     videos: [{ id: 'J1LodFZtAKM', note: 'Blockers in Omaha' }],
     keywords: ['blocker', 'blockers', 'ace of', 'bluff', 'nobody has the nuts'],
+  },
+  // ---------- Omaha hi-lo and Big O ----------
+  {
+    id: 'o8-basics', title: 'How Omaha hi-lo works', level: 1, game: ['o8', 'plo8'],
+    summary: "Omaha hi-lo deals four cards, and the pot is split between the best high hand and the best low hand. A low has to be five different cards, all 8 or lower (aces count low), so if the board does not show three different low cards, nobody makes a low and the high hand takes it all. You still use exactly two cards from your hand and three from the board, and you can use different cards for the high and the low. Straights and flushes do not hurt a low: A-2-3-4-5 is the best low and a straight too.",
+    kidSummary: 'In Omaha hi-lo the pot is cut in half. Half goes to the best hand and half goes to the lowest hand, but a low has to be five cards that are 8 or smaller. Ace counts as the smallest card for the low.',
+    keyPoints: ['Pot splits between best high and best low', 'A low needs five different cards, 8 or lower', 'No three low cards on the board means no low: high scoops', 'Exactly two from your hand and three from the board, for each half', 'A low card on the board that pairs yours can counterfeit your low'],
+    videos: [{ id: 'o4xGWex4lms', note: 'How to play Omaha hi-lo' }, { id: 'tZ7hXbIudXY', note: 'Omaha 8 championship vlog' }],
+    keywords: ['omaha eight', 'omaha 8', 'hi lo', 'high low', 'eight or better', 'the low', 'a low', 'no low', 'counterfeit', 'split'],
+  },
+  {
+    id: 'o8-starting-hands', title: 'Hi-lo starting hands', level: 2, game: ['o8', 'plo8', 'bigo'],
+    summary: "The hands that win in hi-lo can make both a high and a low. A-2 is the key holding because it makes the nut low, and A-2 with a third low card (A-2-3, A-2-4) protects you when the board counterfeits a deuce. Add a suited ace and you have a nut flush draw too: A-2-3-K double suited is about as good as it gets. Pure high hands made of big cards (K-Q-J-10) can play, but middle cards like 7-8-9-10 are trouble: they make low-end straights while someone else takes the low half.",
+    kidSummary: 'The best hands have an Ace and a 2 together, because that makes the best low. Even better if the Ace has another card of the same suit. Middle cards like 8, 9, 10 are the worst.',
+    keyPoints: ['A-2 is the best low start', 'A third low card protects against a counterfeit', 'Suited aces add the nut flush draw', 'Big high hands can play, middle cards rarely do', 'Big O: five cards make the nuts easier, so play tighter for the nut low'],
+    videos: [{ id: 'o4xGWex4lms', note: 'Which hi-lo hands to play' }, { id: 'yU7YSiu4vfE', note: '$10k PLO8 vlog' }],
+    keywords: ['ace deuce', 'ace two', 'a2', 'ace three', 'double suited', 'wheel cards', 'low hand', 'nut low', 'starting hand'],
+  },
+  {
+    id: 'o8-scooping', title: 'Play to scoop', level: 2, game: ['o8', 'plo8', 'bigo', 'stud8'],
+    summary: "Winning the whole pot is what makes money in split games. A hand that can only win half is often a loser: three players putting in a bet each and you taking half gets you 1.5 bets back on 1 bet, but if another player has the same low you get only a quarter, and lose money. Chase half the pot only with the nut low or nut high, and be happy to push when you hold one half locked up and a draw to the other half (a freeroll).",
+    kidSummary: 'In split games you want to win BOTH halves of the pot. Winning only half, or sharing a half with someone else, can lose you chips even though you "won."',
+    keyPoints: ['Scooping the whole pot is the goal', 'Two players with the same low each get a quarter', 'Half the pot with three players in is only a small profit', 'Locked half plus a draw to the other half is a freeroll: push it', 'Do not chase the second-best low'],
+    videos: [{ id: 'o4xGWex4lms', note: 'Scooping in Omaha hi-lo' }, { id: '-DrVJ0Zl2zQ', note: 'PLO8 final table' }],
+    keywords: ['scoop', 'scooping', 'quartered', 'quarter', 'freeroll', 'half the pot', 'nut low', 'both ways'],
+  },
+  {
+    id: 'bigo-basics', title: 'How Big O works', level: 2, game: 'bigo',
+    summary: "Big O is pot-limit Omaha hi-lo with five cards in your hand instead of four. You still use exactly two from your hand and three from the board, for the high and the low. With five cards everyone has more combinations, so the nut low and the nut flush show up far more often, and second-best hands lose more. Lots of players limp and see flops, and the money goes in after the flop when somebody has the nuts plus a draw.",
+    kidSummary: 'Big O is like Omaha hi-lo, but you get five cards. More cards means everybody has better hands, so you need the very best hand to win a big pot.',
+    keyPoints: ['Five hole cards, still use exactly two', 'Pot-limit, split hi-lo with an 8-or-better low', 'Everyone has more draws: second-best is often dead', 'Hands with the nut low and a high draw are the money makers'],
+    videos: [{ id: 'LocsuYUyPbE', note: 'Big O in a mixed Omaha event' }, { id: 'lpnVExPH22Q', note: 'Big O strategy in a vlog' }],
+    keywords: ['big o', 'five card', '5 card', 'five cards', 'omaha', 'nut low', 'limp'],
+  },
+  // ---------- Seven card stud ----------
+  {
+    id: 'stud-basics', title: 'How seven card stud works', level: 1, game: 'stud',
+    summary: "There is no board in stud. Everyone antes, then gets two cards face down and one face up. The lowest upcard pays a small bring-in, and players can call it or complete to a full small bet. Fourth, fifth and sixth street come face up one at a time, and seventh comes face down, so you finish with four cards everyone can see and three only you know. From fourth street on, the best hand showing acts first, and the bet doubles on fifth street. Best five of your seven cards wins.",
+    kidSummary: 'In stud you get seven cards: some face down and some face up so everyone can see them. There are no shared cards in the middle. Your best five cards win.',
+    keyPoints: ['Ante, then two down and one up', 'Lowest upcard brings it in; the bring-in can be completed', 'Best hand showing acts first from fourth street', 'Bets double on fifth street', 'Seventh street comes face down'],
+    videos: [{ id: 'uH4cxjbdokM', note: 'How to play seven card stud' }, { id: '55b8OjqKDsA', note: 'Mixed game clinic: a stud hand' }],
+    keywords: ['stud', 'seven card', 'bring in', 'bring-in', 'complete', 'third street', 'fifth street', 'door card', 'up card', 'down card'],
+  },
+  {
+    id: 'stud-starting-hands', title: 'Stud starting hands', level: 2, game: 'stud',
+    summary: "Three of a kind on third street (rolled up) is the best start and you rarely lose it. After that come big pairs, especially a pair hidden in the hole with a big card up, then small pairs with a high kicker, and three cards to a flush or straight when those cards are not already showing elsewhere. A big pair wants to raise and play against one or two players. Drawing hands want cheap multiway pots. Small pairs with a small kicker are usually a fold against a raise.",
+    kidSummary: 'Great starts in stud: three of a kind, a big pair, or three cards of the same suit. Little pairs with little cards are usually a fold.',
+    keyPoints: ['Rolled up trips are the best start', 'Big pairs raise and play against few opponents', 'A small pair needs a high, live kicker', 'Three-flushes and three-straights need live cards', 'Hidden pairs are stronger than pairs showing'],
+    videos: [{ id: 'uH4cxjbdokM', note: 'Which stud hands to play' }, { id: 'PZUIH11EjZo', note: 'Stud tournament vlog' }],
+    keywords: ['rolled up', 'split pair', 'buried pair', 'three flush', 'big pair', 'kicker', 'starting hand', 'third street'],
+  },
+  {
+    id: 'stud-live-cards', title: 'Live cards and dead cards', level: 2, game: ['stud', 'stud8', 'razz'],
+    summary: "In stud games you can see a lot of the deck. Before playing a hand, count how many of your cards are already showing in other hands. Three hearts in your hand with four hearts showing around the table is a weak flush draw, and a pair of nines with the other two nines out is nearly dead to improve. The same goes for opponents: if the cards they need are showing, their draw is worse than it looks. Live cards are often the difference between a call and a fold.",
+    kidSummary: 'In stud you can see other players\' cards. If the cards you need are already in someone else\'s hand, you cannot get them. Count before you play.',
+    keyPoints: ['Count your outs that are already showing', 'Dead cards turn good-looking draws into folds', 'Live cards make small pairs and draws playable', 'Use dead cards to judge what opponents can still make'],
+    videos: [{ id: 'uH4cxjbdokM', note: 'Live cards in stud' }, { id: 'uiLYZt34nx4', note: 'Live cards in stud hi-lo' }, { id: 'Z2-RxrNNar8', note: 'Live cards in razz' }],
+    keywords: ['live', 'dead', 'out there', 'showing', 'gone', 'outs', 'live cards', 'dead cards'],
+  },
+  {
+    id: 'stud-reading-boards', title: 'Reading the upcards', level: 3, game: 'stud',
+    summary: "Half of every stud hand is visible. When a player completes with a king showing, ask whether they have kings or are stealing the antes with a high card. When their board pairs or shows three suited cards, the range shifts. Steal from late seats when only small cards are left to act, defend when your upcard and hole cards beat what a stealer usually has, and be careful against a tight player who completes into several big cards.",
+    kidSummary: 'Look at everyone\'s face-up cards. They tell you what each player might have, and what they cannot have.',
+    keyPoints: ['A completion with a big door card is either a pair or a steal', 'Late position steals work when only small cards remain', 'Paired and suited boards change what they can hold', 'Their upcards also show which cards you cannot catch'],
+    videos: [{ id: '55b8OjqKDsA', note: 'Stud hand breakdown' }, { id: 'x-j7xY6nlyQ', note: 'Stud final table vlog' }],
+    keywords: ['steal', 'completes', 'complete', 'showing', 'up card', 'board', 'pair showing', 'door card'],
+  },
+  {
+    id: 'stud8-basics', title: 'How stud hi-lo works', level: 2, game: 'stud8',
+    summary: "Stud hi-lo plays like seven card stud, but the pot splits between the best high hand and the best low, which needs five different cards 8 or lower. If nobody qualifies for low, the high hand scoops. The best starts are three low cards with an ace, like A-2-3 or A-3-4 suited, because they can scoop with a low and a straight or flush. A big pair is fine on third street but gets worse when the low hands catch good cards. Watch the upcards: a player catching low cards is drawing at half the pot.",
+    kidSummary: 'Stud hi-lo is stud where the pot is cut in half: best hand and lowest hand. The best starting cards are an Ace with two other small cards.',
+    keyPoints: ['Pot splits high and low; low needs five cards 8 or lower', 'A-2-3 type hands are the best starts', 'Big pairs lose value as low boards improve', 'An ace showing is strong for both halves'],
+    videos: [{ id: 'uiLYZt34nx4', note: 'How to play stud hi-lo' }, { id: '_YcHG4iNxEE', note: 'Stud 8 vlog' }],
+    keywords: ['stud 8', 'stud eight', 'stud hi lo', 'hi lo', 'the low', 'low cards', 'scoop', 'eight or better'],
+  },
+  // ---------- Razz ----------
+  {
+    id: 'razz-basics', title: 'How razz works', level: 1, game: 'razz',
+    summary: "Razz is seven card stud where the lowest hand wins the whole pot. Aces are low, straights and flushes do not count, and pairs are bad, so the best hand is A-2-3-4-5. There is no qualifier: some low always wins. The highest upcard brings it in (a king is the worst card to show), and from fourth street on the lowest hand showing acts first. You make the best five-card low out of seven cards.",
+    kidSummary: 'Razz is stud where the LOWEST hand wins. Aces are the smallest card. The best hand is A-2-3-4-5. Pairs are bad.',
+    keyPoints: ['Lowest hand wins, no qualifier', 'Aces low; straights and flushes ignored', 'A-2-3-4-5 is the best hand', 'Highest upcard brings it in', 'Lowest board acts first after third street'],
+    videos: [{ id: 'Z2-RxrNNar8', note: 'How to play razz' }, { id: 'F9hr3NppgHE', note: '$10k razz vlog' }],
+    keywords: ['razz', 'lowest hand', 'the low', 'wheel', 'bring in', 'king brings'],
+  },
+  {
+    id: 'razz-starting-hands', title: 'Razz starting hands', level: 2, game: 'razz',
+    summary: "Play three different low cards, ideally 7 or lower with an ace or a deuce: A-2-3 is the best start. Hands with an 8 are playable when your cards are live, and your upcard matters as much as your hole cards because a low card showing lets you bet and steal. Pairs on third street and hands with a 9 or higher are usually folds, except when stealing from late position with a low card up against only higher cards.",
+    kidSummary: 'In razz, start with three small cards that are all different. Ace, 2 and 3 is the best. A pair or a big card means fold.',
+    keyPoints: ['Three different low cards, 7 or lower', 'A-2-3 is the best start', 'Low upcard plus low hole cards wins steals', 'Pairs and 9s or higher: fold'],
+    videos: [{ id: 'Z2-RxrNNar8', note: 'Which razz hands to play' }, { id: 'MC-Ppd39dqE', note: 'Razz vlog' }],
+    keywords: ['three low', 'ace deuce', 'seven low', 'eight low', 'low cards', 'starting hand', 'steal'],
+  },
+  {
+    id: 'razz-reading-boards', title: 'Bricks and who is ahead', level: 3, game: 'razz',
+    summary: "A brick is a card that does not help a low: a high card or one that pairs you. Razz hands swing on fourth and fifth street, because one brick can flip who is ahead. Compare boards: if your four cards show 2-4-6 plus a king and theirs shows 3-5-7-8, they are ahead and should bet. Keep betting when you catch good and they brick, fold when you are drawing to a worse low against a made one, and remember the pot is usually big enough to keep calling with a live draw to a better low.",
+    kidSummary: 'A brick is a big card that ruins a low hand. When the other player catches a brick and you catch a small card, you are winning, so bet.',
+    keyPoints: ['Bricks are high cards and pairs', 'Fourth and fifth street decide most hands', 'Bet when they brick and you catch', 'Compare your best low to the low they show'],
+    videos: [{ id: 'Z2-RxrNNar8', note: 'Reading razz boards' }, { id: 'XZYNtYNYUJ0', note: 'Razz in a $10k' }],
+    keywords: ['brick', 'bricked', 'caught', 'fourth street', 'fifth street', 'rough', 'smooth', 'made'],
+  },
+  // ---------- Draw games ----------
+  {
+    id: 'td-basics', title: 'How 2-7 triple draw works', level: 1, game: '27td',
+    summary: "In deuce-to-seven (2-7) lowball the worst hand wins. Aces are always high, and straights and flushes count against you, so the best hand is 7-5-4-3-2 of mixed suits. Everyone gets five cards, and there are three draws: after each betting round you throw away any cards and get new ones. Four betting rounds in all, with small bets for the first two and big bets for the last two. The 2 and the 7 are key cards because every 7-low needs a deuce.",
+    kidSummary: 'In 2-7 triple draw the worst hand wins. Aces are big, and straights and flushes are bad. You can swap cards three times. The best hand is 7-5-4-3-2.',
+    keyPoints: ['Worst hand wins; aces are high', 'Straights and flushes count against you', '7-5-4-3-2 not all one suit is the nuts', 'Three draws, four betting rounds', 'Every seven-low needs a deuce'],
+    videos: [{ id: 'Q490yZvCN-E', note: 'How to play 2-7 triple draw' }, { id: 'fUVnQGaJyjw', note: 'Triple draw vlog' }],
+    keywords: ['triple draw', 'deuce seven', '2-7', 'two seven', 'number one', 'seven low', 'eight low', 'pat'],
+  },
+  {
+    id: 'td-starting-hands', title: 'Triple draw starting hands', level: 2, game: '27td',
+    summary: "Start with a deuce and two or three other cards 8 or lower that do not make straights. 2-3-7 or 2-4-7 drawing two is a good start, and a one-card draw like 2-3-4-7 or 2-4-5-7 is strong. Watch out for cards that line up into straights: 3-4-5-6 is a bad draw because the cards that complete it often make a straight. Without a deuce, only smooth 8s are worth playing. Hands with an ace or face card in them are a fold from early position.",
+    kidSummary: 'In triple draw, start with a 2 and other small cards. Cards that are all in a row, like 3-4-5-6, are bad because you might end up with a straight.',
+    keyPoints: ['Start with a deuce and low cards', 'One-card draws to a 7 or 8 are strong', 'Avoid cards that connect into straights', 'No deuce: only very smooth hands play'],
+    videos: [{ id: 'Q490yZvCN-E', note: 'Which triple draw hands to play' }, { id: '9PrwdvtqjLo', note: 'Triple draw in a vlog' }],
+    keywords: ['deuce', 'draw one', 'draw two', 'drawing one', 'drawing two', 'smooth', 'rough', 'seven', 'eight'],
+  },
+  {
+    id: 'td-drawing', title: 'Draw, stand pat or snow', level: 3, game: ['27td', 'a5td', 'badugi'],
+    summary: "Count how many cards each player draws: it is the main information in draw games. Drawing fewer cards than your opponent makes you the favorite. A rough pat hand (a 9 or 10 low) can be worth breaking early when facing a strong draw, because three tries to make a better 7 or 8 beat standing pat. Standing pat with nothing, called a snow, is a bluff that works best in position against a player drawing two or more. Position matters a lot: the last to draw sees what everyone else did first.",
+    kidSummary: 'Watch how many cards each player swaps. Fewer cards means a better hand. Sometimes you keep your cards and pretend you have a great hand. That is called a snow.',
+    keyPoints: ['Count draws: fewer cards drawn usually means ahead', 'Break a rough pat hand early against a strong draw', 'A snow is standing pat as a bluff', 'Acting last on the draw is a big edge'],
+    videos: [{ id: 'Q490yZvCN-E', note: 'Drawing in triple draw' }, { id: 'NAIXA2YemMM', note: '2-7 triple draw event' }],
+    keywords: ['pat', 'stand pat', 'snow', 'break', 'draw one', 'draw two', 'drawing', 'one card', 'two cards'],
+  },
+  {
+    id: 'sd-basics', title: 'No-limit 2-7 single draw', level: 3, game: '27sd',
+    summary: "Same hand rankings as triple draw (worst hand wins, aces high, straights and flushes count), but only one draw and no-limit betting. That makes pat hands strong: a smooth 8 or 9 pat can be worth a big bet, and a one-card draw to a 7 is often behind a pat 9 before the draw. With only one draw, bluffing by standing pat (snowing) and big bets after the draw are a large part of the game. Stack sizes matter like in no-limit hold'em.",
+    kidSummary: 'Single draw is 2-7 with only one chance to swap cards, and you can bet everything. A hand you keep without swapping is strong.',
+    keyPoints: ['One draw, no-limit betting', 'Pat 8s and 9s are often the best hand', 'A one-card draw is usually behind a pat hand', 'Snowing and big bluffs are part of the game'],
+    videos: [{ id: 'rMOmou4kATI', note: '2-7 no-limit vlog' }, { id: 'gDWWQUWwxbA', note: '$10k 2-7 vlog' }],
+    keywords: ['single draw', 'no limit', 'pat', 'snow', 'draw one', 'nine', 'ten', 'deuce'],
+  },
+  {
+    id: 'a5-basics', title: 'A-5 lowball triple draw', level: 2, game: 'a5td',
+    summary: "In ace-to-five lowball, aces are low and straights and flushes do not count, so A-2-3-4-5 (the wheel) is the best hand. Pairs are still bad. It plays like 2-7 triple draw: five cards, three draws, four betting rounds. Because straights do not hurt, wheel cards (A through 5) are the most valuable and a 7 is far less useful than in 2-7. Start with three or four cards 5 or lower, with an ace if you can.",
+    kidSummary: 'In A-5 lowball, Ace is the smallest card and straights do not matter. The best hand is A-2-3-4-5. You can swap cards three times.',
+    keyPoints: ['Aces low; straights and flushes ignored', 'A-2-3-4-5 is the best hand', 'Wheel cards (A to 5) are the most valuable', 'Three draws like 2-7, different starting hands'],
+    videos: [{ id: 'fUVnQGaJyjw', note: 'Triple draw in a vlog' }, { id: 'K047oCe1ahs', note: 'A-5 triple draw hands' }],
+    keywords: ['ace to five', 'a5', 'a-5', 'wheel', 'triple draw', 'ace five'],
+  },
+  {
+    id: 'badugi-basics', title: 'How badugi works', level: 2, game: 'badugi',
+    summary: "Badugi deals four cards and you want four cards of different suits and different ranks, as low as possible (aces low). That is a badugi, and the best one is 4-3-2-A of four suits. Any four-card badugi beats any three-card hand. If two of your cards share a suit or rank, only one of them counts, so 2-5-9 of three suits plus another heart is a three-card hand. Three draws and four betting rounds, like triple draw. Low three-card hands like A-2-3 are strong starts.",
+    kidSummary: 'In badugi you want four small cards that are all different suits and all different numbers. Ace is the smallest. Four good cards beat three.',
+    keyPoints: ['Four suits, four ranks, as low as possible', '4-3-2-A rainbow is the best hand', 'Any four-card badugi beats any three-card hand', 'Duplicate suits or ranks drop out', 'Three draws, four betting rounds'],
+    videos: [{ id: 'hPJDNC6Km_s', note: 'Badugi in dealer\'s choice' }, { id: 'fYdCpXnoF7Y', note: 'Dealer\'s choice vlog' }],
+    keywords: ['badugi', 'four suits', 'three card', 'draw one', 'pat', 'rainbow'],
+  },
+  {
+    id: 'sdeck-basics', title: "Short deck hold'em", level: 2, game: 'shortdeck',
+    summary: "Short deck is hold'em with the 2s through 5s taken out, leaving 36 cards. With fewer low cards, straights are easier to make and flushes harder, so a flush beats a full house, and in the common rules (used here) three of a kind beats a straight. The ace plays low in A-6-7-8-9. Everyone antes, hands run much closer together than in hold'em, and big pairs are less of a favorite: suited connectors and big suited cards gain value.",
+    kidSummary: 'Short deck hold\'em takes out the 2s, 3s, 4s and 5s. With fewer cards, a flush beats a full house. Ace can still be low in A-6-7-8-9.',
+    keyPoints: ['36 cards: 2 through 5 removed', 'Flush beats full house', 'Three of a kind beats a straight here', 'A-6-7-8-9 is the lowest straight', 'Hands run closer: pairs lose value, connectors gain'],
+    videos: [{ id: 'E_SJ7aJ0ilE', note: 'Short deck event vlog' }, { id: 'kTUOroNmHJk', note: 'Short deck at the WSOP' }, { id: '9kimzl4SyDA', note: '$25k short deck' }],
+    keywords: ['short deck', 'shortdeck', 'six plus', 'flush beats', 'ante', 'thirty six'],
+  },
+  // ---------- Mixed games ----------
+  {
+    id: 'mixed-games', title: 'Playing mixed games', level: 3, game: ['mixed', 'o8', 'plo8', 'bigo', 'stud', 'stud8', 'razz', '27td', '27sd', 'a5td', 'badugi', 'shortdeck'],
+    summary: "Mixed events rotate games, usually one round of the table each. HORSE is hold'em, Omaha hi-lo, razz, stud and stud hi-lo, all limit. The 8-game mix adds 2-7 triple draw, no-limit hold'em and pot-limit Omaha. The edge comes from switching gears cleanly: each game has its own starting hands and betting structure, and the biggest mistakes happen in a player's weakest game. Learn the basics of every game in the rotation before worrying about the fine points of any one.",
+    kidSummary: 'In mixed games you play a different game every few hands. The trick is remembering the rules and the good starting hands for each one.',
+    keyPoints: ['HORSE: hold\'em, Omaha 8, razz, stud, stud 8', '8-game adds 2-7 triple draw, no-limit hold\'em and PLO', 'Switch your starting hands with each game', 'Find opponents\' weakest game: that is where the money is'],
+    videos: [{ id: 'PWuK5kdXMgE', note: 'Mixed game strategy talk' }, { id: 'HxrDXWmp1Y8', note: 'Mixed game hand breakdowns' }, { id: 'nHyrSxz2hGU', note: '8-game vlog' }],
+    keywords: ['mixed', 'mixed games', 'horse', '8 game', 'eight game', 'rotation', 'ppc', 'players championship'],
+  },
+  {
+    id: 'dealers-choice', title: "Dealer's choice and picking games", level: 3, game: 'mixed',
+    summary: "In dealer's choice the player on the button picks the game for that orbit. Pick the game where you have the biggest edge on the table, not just your favorite, and watch which games the others pick: those are usually their strongest. When an opponent is lost in a game, the whole table can profit from choosing it. Nobody plays every game equally well, so knowing your own weak games and keeping losses small there is half the battle.",
+    kidSummary: 'In dealer\'s choice, whoever has the button picks the game. Pick the one you play best, or the one the other players are worst at.',
+    keyPoints: ['The button picks the game each orbit', 'Choose the game where your edge is biggest', 'Opponents\' picks reveal their best games', 'Keep losses small in your weak games'],
+    videos: [{ id: 'BkX4mr6vkhk', note: '$10k dealer\'s choice vlog' }, { id: 'MJGJNh-e1ag', note: 'Deep in the dealer\'s choice' }],
+    keywords: ["dealer's choice", 'dealers choice', 'pick', 'choose', 'call the game', 'my game', 'favorite game'],
   },
 ];
 

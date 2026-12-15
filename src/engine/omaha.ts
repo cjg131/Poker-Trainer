@@ -226,7 +226,7 @@ export function ploRangeModel(s: HandState, v: number): PloRangeModel {
   return { topShare, aggression, story };
 }
 
-const BOARD_LEN: Record<Street, number> = { preflop: 0, flop: 3, turn: 4, river: 5 };
+const BOARD_LEN: Partial<Record<Street, number>> = { preflop: 0, flop: 3, turn: 4, river: 5 };
 
 /**
  * Monte Carlo equity in Omaha against opponents described by range models.
@@ -251,7 +251,7 @@ export function ploEquity(
       for (let tries = 0; tries < 60; tries++) {
         pick = randomCards(rng, 4, dead);
         if (m.topShare < 1 && ploPercentile(pick) > m.topShare) continue;
-        const fits = m.aggression.every((st) => BOARD_LEN[st] > board.length || wouldBet(pick, board.slice(0, BOARD_LEN[st])) || rng() < 0.25);
+        const fits = m.aggression.every((st) => (BOARD_LEN[st] ?? 0) > board.length || wouldBet(pick, board.slice(0, BOARD_LEN[st] ?? 0)) || rng() < 0.25);
         if (fits) break;
       }
       pick.forEach((c) => dead.add(c));

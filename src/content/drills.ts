@@ -1,4 +1,7 @@
 import { Card, cardToString, fullDeck, RANK_NAMES, combosForClass, rankOf, SUIT_NAMES, suitOf } from '../engine/cards';
+import { lowRank, lowA5, low8Omaha, describeA5, low27, describe27, badugi, describeBadugi, evaluateShort, describeShort } from '../engine/lowball';
+import { standardDiscard } from '../engine/simulate';
+import { deckFor } from '../engine/rules';
 import { evaluate, evaluateOmaha, describeScore } from '../engine/evaluator';
 import { analyzeDraws } from '../engine/features';
 import { openRange, shoveRange, PREFLOP_ORDER, rangePercent } from '../engine/ranges';
@@ -212,6 +215,130 @@ export const DRILLS: Drill[] = [
       }
       const opts = shuffleOptions(rng, [correct, ...pool], 0);
       return { prompt: 'What is the best possible hand (the nuts) on this board?', board: s(board), ...opts, explain: `The nuts here is: ${correct}.` };
+    },
+  },
+  // ---------- Other games ----------
+  {
+    id: 'o8-is-there-low', title: 'Hi-lo: is there a low?', blurb: 'Omaha hi-lo board. Can anyone make a low?', tracks: ['kid', 'teen', 'adult'], concept: 'o8-basics',
+    make: (rng) => {
+      const board = deal(rng, 5);
+      const lows = new Set(board.map(lowRank).filter((r) => r <= 8));
+      const yes = lows.size >= 3;
+      return {
+        prompt: 'Omaha hi-lo: can anyone make a low on this board?', board: s(board),
+        options: ['Yes', 'No'], answer: yes ? 0 : 1,
+        explain: yes ? `The board has ${lows.size} different cards 8 or lower (aces count), so a player with two other low cards makes a low.` : `Only ${lows.size} different card${lows.size === 1 ? '' : 's'} 8 or lower on the board. A low needs three from the board, so the high hand scoops.`,
+      };
+    },
+  },
+  {
+    id: 'o8-find-low', title: 'Hi-lo: your low', blurb: 'Four cards, use two. What low do you have?', tracks: ['teen', 'adult'], concept: 'o8-basics',
+    make: (rng) => {
+      for (;;) {
+        const cards = deal(rng, 9);
+        const hole = cards.slice(0, 4), board = cards.slice(4);
+        if (new Set(board.map(lowRank).filter((r) => r <= 8)).size < 3) continue;
+        const lo = low8Omaha(hole, board);
+        const right = lo >= 0 ? describeA5(lo).replace(/ low$/, '') : 'No low';
+        // Wrong answers: what you would get using three or four of your own cards, or other lows on this board.
+        const wrong = new Set<string>();
+        const all = [...hole, ...board];
+        for (let k = 0; k < 40 && wrong.size < 3; k++) {
+          const five = shuffle(all, rng).slice(0, 5);
+          // Only qualifying lows (five different cards, 8 or lower) make believable wrong answers.
+          if (new Set(five.map(lowRank)).size < 5 || five.some((c) => lowRank(c) > 8)) continue;
+          const t = describeA5(lowA5(five)).replace(/ low$/, '');
+          if (t !== right) wrong.add(t);
+        }
+        if (right !== 'No low') wrong.add('No low');
+        const opts = shuffleOptions(rng, [right, ...[...wrong].slice(0, 3)], 0);
+        if (new Set(opts.options).size !== opts.options.length || opts.options.length < 2) continue;
+        return { prompt: 'Omaha hi-lo: what is your best low?', cards: s(hole), board: s(board), ...opts, explain: lo >= 0 ? `${describeA5(lo)}: two cards from your hand, three from the board, all different and 8 or lower.` : 'You need two different low cards in your hand that do not pair the board\'s low cards. You do not have them, so no low.' };
+      }
+    },
+  },
+  {
+    id: 'razz-which-low', title: 'Razz: lower hand', blurb: 'Two razz hands. Which low is better?', tracks: ['kid', 'teen', 'adult'], concept: 'razz-basics',
+    make: (rng) => {
+      for (;;) {
+        const cards = deal(rng, 10);
+        const a = cards.slice(0, 5), b = cards.slice(5);
+        const va = lowA5(a), vb = lowA5(b);
+        if (va === vb) continue;
+        return {
+          prompt: 'Razz: which hand wins? (Lowest wins, aces low, straights and flushes do not count.)', cards: s(a), cards2: s(b),
+          options: ['Hand 1', 'Hand 2'], answer: va > vb ? 0 : 1,
+          explain: `Hand 1: ${describeA5(va)}. Hand 2: ${describeA5(vb)}. Compare the highest card first; pairs are worst.`,
+        };
+      }
+    },
+  },
+  {
+    id: '27-which-better', title: '2-7: which is better?', blurb: 'Deuce-to-seven: worst hand wins, aces high.', tracks: ['teen', 'adult'], concept: 'td-basics',
+    make: (rng) => {
+      for (;;) {
+        // Mostly low cards so the hands are real lowball hands.
+        const lowDeck = fullDeck().filter((c) => rankOf(c) <= 7 || rng() < 0.25);
+        const cards = shuffle(lowDeck, rng).slice(0, 10);
+        const a = cards.slice(0, 5), b = cards.slice(5);
+        const va = low27(a), vb = low27(b);
+        if (va === vb) continue;
+        return {
+          prompt: '2-7 lowball: which hand wins?', cards: s(a), cards2: s(b),
+          options: ['Hand 1', 'Hand 2'], answer: va > vb ? 0 : 1,
+          explain: `Hand 1: ${describe27(va)}. Hand 2: ${describe27(vb)}. In 2-7 aces are high and straights and flushes count against you.`,
+        };
+      }
+    },
+  },
+  {
+    id: 'td-what-to-draw', title: 'Triple draw: how many?', blurb: 'Five cards, first draw. How many do you take?', tracks: ['teen', 'adult'], concept: 'td-drawing',
+    make: (rng) => {
+      const hole = deal(rng, 5);
+      const disc = standardDiscard('draw27', hole, 2);
+      const labels = ['Stand pat', 'Draw 1', 'Draw 2', 'Draw 3', 'Draw 4', 'Draw 5'];
+      const right = disc.length;
+      const pool = shuffle([0, 1, 2, 3, 4, 5].filter((x) => x !== right), rng).slice(0, 3);
+      const opts = shuffleOptions(rng, [labels[right], ...pool.map((x) => labels[x])], 0);
+      return {
+        prompt: '2-7 triple draw, first draw: how many cards do you take?', cards: s(hole), ...opts,
+        explain: right ? `Throw ${s(disc).join(' ')}. Keep the lowest cards that do not pair or line up into a straight, and no aces (they are high in 2-7).` : `${describe27(low27(hole))} is good enough to keep.`,
+      };
+    },
+  },
+  {
+    id: 'badugi-count', title: 'Badugi: how many count?', blurb: 'Four cards. How many make your badugi hand?', tracks: ['teen', 'adult'], concept: 'badugi-basics',
+    make: (rng) => {
+      const hole = deal(rng, 4);
+      const v = badugi(hole);
+      const text = describeBadugi(v);
+      let n = 1;
+      for (let k = 4; k >= 1; k--) {
+        const subsets = (arr: Card[], m: number): Card[][] => m === 0 ? [[]] : arr.flatMap((x, i) => subsets(arr.slice(i + 1), m - 1).map((r) => [x, ...r]));
+        if (subsets(hole, k).some((c) => new Set(c.map(suitOf)).size === k && new Set(c.map(rankOf)).size === k)) { n = k; break; }
+      }
+      return {
+        prompt: 'Badugi: how many of these cards count?', cards: s(hole),
+        options: ['4 (a badugi)', '3', '2', '1'], answer: 4 - n,
+        explain: `${text}. Cards that repeat a suit or a rank drop out, keeping the lowest.`,
+      };
+    },
+  },
+  {
+    id: 'shortdeck-which-wins', title: 'Short deck: which wins?', blurb: '36 cards, flush beats full house.', tracks: ['teen', 'adult'], concept: 'sdeck-basics',
+    make: (rng) => {
+      const deck = deckFor({ variant: 'shortdeck' });
+      for (;;) {
+        const cards = shuffle(deck, rng).slice(0, 9);
+        const a = cards.slice(0, 2), b = cards.slice(2, 4), board = cards.slice(4);
+        const sa = evaluateShort([...a, ...board]), sb = evaluateShort([...b, ...board]);
+        if (sa === sb) continue;
+        return {
+          prompt: "Short deck hold'em: which hand wins?", cards: s(a), cards2: s(b), board: s(board),
+          options: ['Hand 1', 'Hand 2'], answer: sa > sb ? 0 : 1,
+          explain: `Hand 1: ${describeShort(sa)}. Hand 2: ${describeShort(sb)}. Remember: a flush beats a full house and A-6-7-8-9 is a straight.`,
+        };
+      }
     },
   },
 ];

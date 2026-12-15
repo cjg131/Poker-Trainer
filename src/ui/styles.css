@@ -555,3 +555,32 @@ textarea { width: 100%; resize: vertical; min-height: 84px; }
   .hero-table { padding-top: 70px; }
   .hero-table .art { right: 3%; top: 4%; transform: scale(.7); }
 }
+
+/* every game: five-card and seven-card hands, stud upcards, the draw */
+.seat .hole.five .pcard { margin: 0 -7px; }
+.seat .hole.five .pcard:nth-child(2), .seat .hole.five .pcard:nth-child(4) { transform: none; }
+.seat .hole.seven .cards { gap: 0; }
+.seat .hole.seven .pcard { margin: 0 -9px; transform: none; }
+.seat.hero .hole.seven .pcard, .seat.hero .hole.five .pcard { margin: 0 -4px; }
+.seat .hole.stud .hc { display: inline-flex; position: relative; transition: transform .2s; }
+.seat .hole.stud .hc .pcard { transform: none; }
+/* Upcards sit a little higher than downcards, like a real stud layout. */
+.seat .hole.stud .hc.up { transform: translateY(-5px); }
+.seat.hero .hole.stud .hc.down .pcard { filter: brightness(.82) saturate(.85); }
+.seat.hero .hole.stud .hc.down::after { content: 'down'; position: absolute; left: 50%; bottom: -3px; transform: translateX(-50%); font: 800 8.5px/1 var(--body); letter-spacing: .08em; text-transform: uppercase; color: #17221d; background: var(--brass); padding: 2px 4px; border-radius: 4px; z-index: 2; }
+.street-banner { display: grid; justify-items: center; gap: 6px; }
+.draw-cards { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 4px 0 6px; }
+.draw-card { background: none; border: 0; padding: 0; cursor: pointer; border-radius: 10px; transition: transform .15s ease-out; position: relative; }
+.draw-card.picked { transform: translateY(-14px); }
+.draw-card.picked .pcard { opacity: .55; }
+.draw-card.picked::after { content: 'swap'; position: absolute; left: 50%; top: -12px; transform: translateX(-50%); font: 800 10px/1 var(--body); text-transform: uppercase; letter-spacing: .08em; color: #fff; background: var(--red); padding: 3px 6px; border-radius: 6px; }
+.draw-card:focus-visible { outline: 2px solid var(--brass); outline-offset: 4px; }
+.draw-bar .buttons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.choice-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.choice-grid .btn { flex-direction: column; align-items: flex-start; text-align: left; gap: 2px; min-height: 64px; white-space: normal; }
+.choice-grid .btn small { font-weight: 500; opacity: .8; font-size: 11.5px; line-height: 1.3; }
+.table-tools .pill { max-width: 62%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 700px) {
+  .seat .hole.seven .pcard { margin: 0 -11px; }
+  .draw-cards { gap: 6px; }
+}

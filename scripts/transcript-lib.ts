@@ -58,3 +58,19 @@ export const TEACHING_WORDS = [
   'value', 'bluff', 'fold', 'call', 'raise', 'position', 'sizing', 'odds', 'stack', 'big blinds', 'flop', 'turn', 'river',
   'should', 'would', 'strategy', 'exploit', 'solver', 'gto', 'lesson', 'tip', 'rule',
 ];
+
+/** Words in a caption that name one of the non-hold'em games (captions are lowercase and often misheard). */
+export const GAME_CUES: [string, RegExp][] = [
+  ['o8', /omaha (8|eight|hi.?lo)|\bo8\b|eight or better|8 or better|limit omaha/i],
+  ['plo8', /\bplo ?8\b|plo eight|pot.?limit omaha (8|eight|hi)/i],
+  ['bigo', /\bbig o\b|five card omaha|5 card omaha|5 card plo|five card plo/i],
+  ['stud', /\bstud\b|seven card/i],
+  ['stud8', /stud (8|eight|hi.?lo)/i],
+  ['razz', /\brazz/i],
+  ['27td', /triple draw|2-7|deuce to seven|deuce seven/i],
+  ['27sd', /single draw|no.?limit (2-7|deuce)/i],
+  ['a5td', /ace to five|a-5|a5 triple/i],
+  ['badugi', /badugi/i],
+  ['shortdeck', /short deck|six plus|6 plus hold/i],
+  ['mixed', /\bhorse\b|8.game|eight game|mixed game|dealer.?s choice|ppc|poker players championship/i],
+];

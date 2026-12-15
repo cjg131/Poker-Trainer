@@ -1,7 +1,8 @@
 import { handClass } from '../engine/cards';
 import { equityVsRanges, Range } from '../engine/equity';
 import { analyzeHand, boardTexture } from '../engine/features';
-import { HandState, legalActions, PlayerAction, LegalActions, isLimit, isOmaha } from '../engine/holdem';
+import { HandState, legalActions, PlayerAction, LegalActions, isLimit, isHoldem, isPlainPlo } from '../engine/holdem';
+import { decideGame } from './gameBrain';
 import { decidePlo } from './ploBrain';
 import { estimateRange } from '../engine/rangeModel';
 import {
@@ -56,6 +57,8 @@ export function decide(s: HandState, cfg: BotConfig, ctx: BotContext): BotDecisi
   if (!legal) throw new Error('Bot asked to act with no decision pending');
   const i = legal.player;
   const st = STYLES[cfg.style];
+  // Every game beyond hold'em and plain PLO runs on the simulation brain.
+  if (!isHoldem(s) && !isPlainPlo(s)) return decideGame(s, legal, cfg, ctx);
   const sit = situationFor(s, i);
 
   // Low skill: occasionally just do something random (that is what weak players do).
@@ -67,7 +70,7 @@ export function decide(s: HandState, cfg: BotConfig, ctx: BotContext): BotDecisi
     if (legal.canCheck) return { action: { type: 'check' }, reason: 'random check' };
   }
 
-  if (isOmaha(s)) return decidePlo(s, legal, cfg, ctx);
+  if (isPlainPlo(s)) return decidePlo(s, legal, cfg, ctx);
   return s.street === 'preflop' ? preflop(s, i, legal, sit, st, cfg, ctx) : postflop(s, i, legal, sit, st, cfg, ctx);
 }
 

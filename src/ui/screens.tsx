@@ -4,7 +4,7 @@ import { CONCEPTS, CONCEPT_BY_ID, ConceptId } from '../content/concepts';
 import { DRILLS, Drill, MINI_GAMES, MiniGame, DrillQuestion, MiniQuestion } from '../content/drills';
 import { Lesson, lessonsForTrack, UNITS } from '../content/lessons';
 import { VIDEOS, SERIES_NAMES, youtubeUrl, formatTime } from '../content/videos';
-import { GAMES } from '../games/registry';
+import { GAMES, GAME_BY_ID, MIXED, MIXED_BY_ID, isMixed } from '../games/registry';
 import { makeRng, randomSeed } from '../engine/rng';
 import {
   AppData, Profile, Track, TRACKS, newProfile, recordLesson, recordDrill, weakConcepts, accuracy, levelFor,
@@ -241,12 +241,16 @@ export function SettingsScreen({ p, onChange, back }: { p: Profile; onChange: (p
           <span className="s-label">Game</span>
           {/* A select is kept for the game so tests and screen readers have one stable control. */}
           <select value={game} onChange={(e) => set({ game: e.target.value as TableGame })} aria-label="Game">
-            {TABLE_GAMES.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}
+            {['Board games', 'Stud games', 'Draw games', 'Mixed games'].map((grp) => (
+              <optgroup key={grp} label={grp}>
+                {TABLE_GAMES.filter((g) => g.group === grp).map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}
+              </optgroup>
+            ))}
           </select>
           <span className="s-help">
-            {game === 'nlhe' && 'Two hole cards, bet any amount up to your stack. The main game, and the one most lessons teach.'}
-            {game === 'limit-holdem' && 'Fixed bets: one big blind before the flop and on the flop, two on the turn and river, four bets a street at most.'}
-            {game === 'plo' && 'Four hole cards; your hand uses exactly two of them plus three from the board. The biggest bet is the size of the pot.'}
+            {isMixed(game) ? MIXED_BY_ID[game].summary : (s.coachVoice === 'kid' ? GAME_BY_ID[game].kidRules : GAME_BY_ID[game].rules)}
+            {!isMixed(game) && GAME_BY_ID[game].family === 'stud' && s.seats > 7 ? ' Stud deals to seven players at most, so two seats sit out.' : ''}
+            {!isMixed(game) && GAME_BY_ID[game].family === 'draw' && s.seats > 6 ? ' Draw games deal to six players at most.' : ''}
           </span>
         </div>
 
@@ -642,9 +646,17 @@ export function LibraryScreen({ p, back }: { p: Profile; back: () => void }) {
         <div className="grid cols-2">
           {GAMES.map((g) => (
             <div key={g.id} className="card-panel grid" style={{ gap: 8 }}>
-              <div className="row"><h3 style={{ margin: 0 }}>{g.name}</h3><span className="spacer" /><span className={'pill' + (g.status === 'ready' ? ' gold' : '')}>{g.status === 'ready' ? 'Playable now' : 'Coming later'}</span></div>
+              <div className="row"><h3 style={{ margin: 0 }}>{g.name}</h3><span className="spacer" /><span className="pill gold">Playable now</span></div>
               <p className="small muted" style={{ margin: 0 }}>{g.summary}</p>
+              <p className="small" style={{ margin: 0 }}>{g.rules}</p>
               {g.videoId && <a href={youtubeUrl(g.videoId)} target="_blank" rel="noreferrer" className="watch">Watch Daniel explain how to play it</a>}
+            </div>
+          ))}
+          {MIXED.map((m) => (
+            <div key={m.id} className="card-panel grid" style={{ gap: 8 }}>
+              <div className="row"><h3 style={{ margin: 0 }}>{m.name}</h3><span className="spacer" /><span className="pill gold">Playable now</span></div>
+              <p className="small muted" style={{ margin: 0 }}>{m.summary}</p>
+              <p className="small" style={{ margin: 0 }}>{m.games.map((id) => GAME_BY_ID[id].short).join(' · ')}</p>
             </div>
           ))}
         </div>

@@ -2,7 +2,8 @@ import { BotStyle, STYLES } from '../bots/styles';
 import { cardToString, handClass } from '../engine/cards';
 import { equityVsRanges } from '../engine/equity';
 import { analyzeHand, boardTexture } from '../engine/features';
-import { HandState, startHand, applyAction, PlayerAction, potSize, legalActions, isLimit, isOmaha } from '../engine/holdem';
+import { HandState, startHand, applyAction, PlayerAction, potSize, legalActions, isLimit, isHoldem, isPlainPlo } from '../engine/holdem';
+import { reviewGameDecision, gameVillainStory, splitHandNotes } from './gameReview';
 import { reviewPloDecision, ploHandNotes, ploVillainStory } from './ploReview';
 import { estimateRange } from '../engine/rangeModel';
 import {
@@ -78,6 +79,7 @@ function describeAction(s: HandState, a: PlayerAction): string {
   switch (a.type) {
     case 'fold': return 'Folded';
     case 'check': return 'Checked';
+    case 'draw': return a.discard?.length ? `Drew ${a.discard.length}` : 'Stood pat';
     case 'call': return `Called ${toBb(legalActions(s)!.callAmount)}`;
     case 'bet': return `Bet ${toBb(a.to ?? 0)}`;
     case 'raise': {
@@ -93,7 +95,8 @@ function replay(final: HandState): { before: HandState; action: PlayerAction }[]
   const out: { before: HandState; action: PlayerAction }[] = [];
   const acts = final.history.filter((h) => !h.kind.startsWith('post'));
   for (const h of acts) {
-    const action: PlayerAction = h.kind === 'bet' || h.kind === 'raise' ? { type: h.kind, to: h.to } : { type: h.kind as PlayerAction['type'] };
+    const action: PlayerAction = h.kind === 'bet' || h.kind === 'raise' ? { type: h.kind, to: h.to }
+      : h.kind === 'draw' ? { type: 'draw', discard: h.discard ?? [] } : { type: h.kind as PlayerAction['type'] };
     out.push({ before: s, action });
     s = applyAction(s, action);
   }
@@ -120,7 +123,8 @@ export function reviewHand(final: HandState, ctx: ReviewContext): HandReview {
       concepts: ['mindset'],
     });
   }
-  if (isOmaha(final)) notes.push(...ploHandNotes(final, hero));
+  if (isPlainPlo(final)) notes.push(...ploHandNotes(final, hero));
+  notes.push(...splitHandNotes(final, hero));
   const mistakes = decisions.filter((d) => d.verdict === 'mistake' || d.verdict === 'big-mistake');
   if (net > 0 && mistakes.length) {
     notes.push({
@@ -136,7 +140,9 @@ export function reviewHand(final: HandState, ctx: ReviewContext): HandReview {
     ?? opps.sort((a, b) => b.p.totalCommitted - a.p.totalCommitted)[0];
   let villainStory: string[] = [];
   if (villain && villain.p.totalCommitted > final.config.bb) {
-    villainStory = isOmaha(final) ? ploVillainStory(final, villain.i) : estimateRange(final, villain.i, [...final.players[hero].hole]).story;
+    villainStory = isPlainPlo(final) ? ploVillainStory(final, villain.i)
+      : isHoldem(final) ? estimateRange(final, villain.i, [...final.players[hero].hole]).story
+      : gameVillainStory(final, villain.i);
     const style = ctx.styles?.[villain.i];
     if (style) {
       villainStory.push(`Player type: ${STYLES[style].label}. ${STYLES[style].exploit}`);
@@ -168,7 +174,8 @@ function base(s: HandState, sit: Situation, action: PlayerAction): Pick<Decision
 
 export function reviewDecision(s: HandState, hero: number, action: PlayerAction, ctx: ReviewContext): DecisionReview {
   const sit = situationFor(s, hero);
-  if (isOmaha(s)) return reviewPloDecision(s, hero, action, sit, ctx, base(s, sit, action));
+  if (isPlainPlo(s)) return reviewPloDecision(s, hero, action, sit, ctx, base(s, sit, action));
+  if (!isHoldem(s)) return reviewGameDecision(s, hero, action, sit, ctx, base(s, sit, action));
   return s.street === 'preflop' ? reviewPreflop(s, hero, action, sit, ctx) : reviewPostflop(s, hero, action, sit, ctx);
 }
 
