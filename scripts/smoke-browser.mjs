@@ -14,7 +14,7 @@ await page.goto('http://localhost:4173/');
 await page.fill('input[type=text]', 'Dad'); await page.click('button:has-text("Create")');
 for (const [name, track] of [['Kiddo', 'kid'], ['Tiny', 'little']]) {
   await page.click('text=+ Add a player'); await page.fill('input[type=text]', name);
-  await page.selectOption('select', track); await page.click('button:has-text("Create")');
+  await page.click(`.track-pick button[data-track="${track}"]`); await page.click('button:has-text("Create")');
 }
 await shot('picker');
 // Kid: lessons

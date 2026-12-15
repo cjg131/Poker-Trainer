@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AppData, Profile, load, save, upsertProfile } from './profiles/store';
+import { AppData, Profile, fourColorOn, load, save, upsertProfile } from './profiles/store';
 import { TableScreen } from './ui/TableScreen';
 import { DrillsScreen, Home, LessonsScreen, LibraryScreen, ParentScreen, ProfilePicker, Screen, SettingsScreen } from './ui/screens';
 
@@ -16,7 +16,11 @@ export default function App() {
 
   const profile = data.profiles.find((p) => p.id === profileId) ?? null;
   const setProfile = (p: Profile) => setData((d) => upsertProfile(d, p));
-  const go = (s: Screen) => setScreen(s);
+  const go = (s: Screen) => { setScreen(s); window.scrollTo?.(0, 0); };
+
+  // The four-color deck is a whole-page CSS switch (clubs green, diamonds blue).
+  const four = profile ? fourColorOn(profile) : false;
+  useEffect(() => { document.documentElement.classList.toggle('four-color', four); }, [four]);
 
   let body;
   if (screen === 'parent') body = <ParentScreen data={data} onData={setData} back={() => setScreen('home')} />;
@@ -24,7 +28,7 @@ export default function App() {
     body = (
       <ProfilePicker
         data={data}
-        onPick={(id) => { setProfileId(id); setScreen('home'); setData((d) => ({ ...d, lastProfileId: id })); }}
+        onPick={(id) => { window.scrollTo?.(0, 0); setProfileId(id); setScreen('home'); setData((d) => ({ ...d, lastProfileId: id })); }}
         onAdd={(p) => setData((d) => upsertProfile(d, p))}
         onParent={() => setScreen('parent')}
       />
@@ -39,7 +43,7 @@ export default function App() {
   return (
     <div className="app">
       {body}
-      <footer className="muted small" style={{ marginTop: 30, textAlign: 'center' }}>
+      <footer className="footer">
         Strategy videos by Daniel Negreanu on YouTube (@dnegspoker). This trainer is an independent study tool and is not affiliated with him.
       </footer>
     </div>

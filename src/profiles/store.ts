@@ -32,7 +32,13 @@ export interface ProfileSettings {
   autoReview: boolean;
   /** Which game the table deals. Older saved profiles have none: treat as no-limit. */
   game?: TableGame;
+  /** Four-color deck (green clubs, blue diamonds). Unset means the track's default. */
+  fourColor?: boolean;
 }
+
+/** Four-color deck is on by default for kids, who mix up hearts and diamonds most. */
+export const fourColorOn = (p: Pick<Profile, 'track' | 'settings'>): boolean =>
+  p.settings.fourColor ?? (p.track === 'little' || p.track === 'kid');
 
 /** Games the table can deal today. */
 export type TableGame = 'nlhe' | 'limit-holdem' | 'plo';

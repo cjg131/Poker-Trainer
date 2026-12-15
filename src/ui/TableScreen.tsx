@@ -9,7 +9,8 @@ import {
   SessionState, createSession, nextHand, act, isHeroTurn, heroRebuy, currentBlinds, Mode, payoutsFor,
 } from '../engine/session';
 import { Profile, recordReview, recordSession, TRACKS, tableRules } from '../profiles/store';
-import { PCard, Cards } from './Card';
+import { PCard, Cards, ChipStack } from './Card';
+import { Avatar, Ring, Seg, scoreColor, netText } from './common';
 import { ReviewPanel } from './ReviewPanel';
 
 const BOT_NAMES = ['Maverick', 'Riverboat', 'Lucky Lou', 'Chip', 'Dakota', 'Sunny', 'Blaze', 'Hank', 'Penny', 'Rook', 'Tex', 'Ziggy', 'Marlow', 'Kit'];
@@ -43,7 +44,7 @@ function buildTable(profile: Profile, mode: Mode): Table {
 /** Seat position on the oval, hero at the bottom center. Phones get a taller, narrower oval. */
 function seatXY(i: number, n: number, narrow: boolean) {
   const a = Math.PI / 2 + (i * 2 * Math.PI) / n;
-  const rx = narrow ? 34 : 43, ry = narrow ? 43 : 41;
+  const rx = narrow ? 35 : 43, ry = narrow ? 41 : 41;
   return { x: 50 + rx * Math.cos(a), y: 50 + ry * Math.sin(a) };
 }
 
@@ -59,22 +60,33 @@ function useNarrow(): boolean {
   return narrow;
 }
 
-function lastAction(h: HandState, k: number): string {
+type ActKind = 'fold' | 'check' | 'call' | 'bet' | 'raise' | 'blind';
+
+/** The latest thing a player did this street, as a short badge. */
+function lastAction(h: HandState, k: number): { text: string; kind: ActKind } | null {
   const e = [...h.history].reverse().find((x) => x.player === k && x.street === h.street);
-  if (!e) return '';
+  if (!e) return null;
   const bb = h.config.bb;
   const amt = (x: number) => `${+(x / bb).toFixed(1)}bb`;
+  const ai = e.allIn ? ' all-in' : '';
   switch (e.kind) {
-    case 'post-sb': return 'Small blind';
-    case 'post-bb': return 'Big blind';
-    case 'post-ante': return '';
-    case 'fold': return 'Fold';
-    case 'check': return 'Check';
-    case 'call': return `Call ${amt(e.to)}` + (e.allIn ? ' (all-in)' : '');
-    case 'bet': return `Bet ${amt(e.to)}` + (e.allIn ? ' (all-in)' : '');
-    case 'raise': return `Raise to ${amt(e.to)}` + (e.allIn ? ' (all-in)' : '');
+    case 'post-sb': return { text: 'Small blind', kind: 'blind' };
+    case 'post-bb': return { text: 'Big blind', kind: 'blind' };
+    case 'post-ante': return null;
+    case 'fold': return { text: 'Fold', kind: 'fold' };
+    case 'check': return { text: 'Check', kind: 'check' };
+    case 'call': return { text: `Call ${amt(e.to)}${ai}`, kind: 'call' };
+    case 'bet': return { text: `Bet ${amt(e.to)}${ai}`, kind: 'bet' };
+    case 'raise': return { text: `Raise ${amt(e.to)}${ai}`, kind: 'raise' };
   }
 }
+
+/** Chip colors for the bots' avatars, picked to read well on the dark plates. */
+const BOT_COLORS = ['#b4532a', '#2563a8', '#7a3fa0', '#a0283c', '#1f7a8c', '#8a6d1f', '#3c6e3a', '#5b5f97', '#9b4f7a'];
+
+const GAME_MARK: Record<string, string> = { 'no-limit': "NO-LIMIT HOLD'EM", limit: "LIMIT HOLD'EM", 'pot-limit': 'POT-LIMIT OMAHA' };
+
+interface LogLine { hand: number; net: number; name: string }
 
 export function TableScreen({ profile, onProfile, onExit }: Props) {
   const kid = profile.settings.coachVoice === 'kid';
@@ -86,7 +98,7 @@ export function TableScreen({ profile, onProfile, onExit }: Props) {
   const [pendingMode, setPendingMode] = useState<Mode | null>(null);
   const [showStyles, setShowStyles] = useState(profile.track !== 'adult');
   const [amount, setAmount] = useState(0);
-  const [log, setLog] = useState<string[]>([]);
+  const [log, setLog] = useState<LogLine[]>([]);
   const narrow = useNarrow();
   const sessionStats = useRef({ hands: 0, net: 0, scores: [] as number[] });
   // Guards against recording the same finished hand twice.
@@ -134,7 +146,8 @@ export function TableScreen({ profile, onProfile, onExit }: Props) {
     if (hero < 0) return;
     reviewedHand.current = h;
     const net = h.result.net[hero];
-    setLog((l) => [`Hand ${h.config.handNumber}: ${net >= 0 ? '+' : ''}${(net / h.config.bb).toFixed(1)}bb ${h.result!.pots.map((p) => p.handName).filter(Boolean)[0] ? '(' + h.result!.pots.map((p) => p.handName).filter(Boolean)[0] + ')' : ''}`, ...l].slice(0, 30));
+    const shown = h.result.pots.map((p) => p.handName).filter(Boolean)[0] ?? '';
+    setLog((l) => [{ hand: h.config.handNumber ?? s.handNumber, net: net / h.config.bb, name: shown }, ...l].slice(0, 30));
     setReviewing(true);
     const timer = setTimeout(() => {
       const styles: Record<number, typeof table.bots[number]['style']> = {};
@@ -197,20 +210,33 @@ export function TableScreen({ profile, onProfile, onExit }: Props) {
 
   const winners = new Set<number>(h?.result ? h.result.pots.flatMap((p) => p.winners) : []);
   const pot = h ? potSize(h) : 0;
+  // Chips already pulled into the middle; this street's bets sit in front of each player.
+  const collected = h ? pot - h.players.reduce((a, p) => a + p.committed, 0) : 0;
+
+  const structure = s.config.structure;
+  const gameLabel = structure === 'limit' ? "Limit hold'em" : structure === 'pot-limit' ? 'Pot-limit Omaha' : "No-limit hold'em";
+  const stakes = structure === 'limit'
+    ? `${blinds.bb}/${blinds.bb * 2} limit${table.mode === 'tournament' ? `, level ${s.level + 1}` : ''}`
+    : table.mode === 'cash' ? `Blinds ${blinds.sb}/${blinds.bb}`
+      : `Level ${s.level + 1}, blinds ${blinds.sb}/${blinds.bb}${blinds.ante && structure !== 'pot-limit' ? `, ante ${blinds.ante}` : ''}`;
+  const slider = Math.min(profile.settings.botSlider, profile.settings.maxSlider);
+  const omaha = h ? isOmaha(h) : structure === 'pot-limit';
+  const sessionNet = log.reduce((a, l) => a + l.net, 0);
 
   return (
-    <div>
-      <div className="topbar">
-        <button className="btn small" onClick={() => { endSession(); onExit(); }}>Leave table</button>
-        <h1>{s.config.structure === 'limit' ? 'Limit ' : s.config.structure === 'pot-limit' ? 'PLO ' : ''}{table.mode === 'cash' ? 'Cash game' : 'Tournament'}<span className="sub"> {s.config.structure === 'limit' ? `${blinds.bb}/${blinds.bb * 2} limit` : table.mode === 'cash' ? `blinds ${blinds.sb}/${blinds.bb}` : `level ${s.level + 1}: ${blinds.sb}/${blinds.bb}${blinds.ante && s.config.structure !== 'pot-limit' ? ` ante ${blinds.ante}` : ''}`}{s.config.structure === 'limit' && table.mode === 'tournament' ? `, level ${s.level + 1}` : ''} · hand {s.handNumber}</span></h1>
-        <div className="row" role="group" aria-label="Game mode">
-          <button className={'btn small' + (table.mode === 'cash' ? ' primary' : '')} onClick={() => table.mode !== 'cash' && setPendingMode('cash')}>Cash</button>
-          <button className={'btn small' + (table.mode === 'tournament' ? ' primary' : '')} disabled={!profile.settings.allowTournament} onClick={() => table.mode !== 'tournament' && setPendingMode('tournament')}>Tournament</button>
-        </div>
+    <div className="table-screen">
+      <div className="table-head">
+        <button className="btn small ghost back-btn" onClick={() => { endSession(); onExit(); }}>Leave table</button>
+        <h1>{structure === 'limit' ? 'Limit ' : structure === 'pot-limit' ? 'PLO ' : ''}{table.mode === 'cash' ? 'Cash game' : 'Tournament'}
+          <span className="sub table-sub" style={{ display: 'block', fontFamily: 'var(--body)', fontWeight: 500 }}>{gameLabel} · {stakes} · hand {s.handNumber}</span>
+        </h1>
+        <span className="spacer" />
+        <Seg label="Game mode" value={table.mode} onChange={(m) => setPendingMode(m)}
+          options={[{ v: 'cash', label: 'Cash' }, { v: 'tournament', label: 'Tournament', disabled: !profile.settings.allowTournament }]} />
       </div>
 
       {pendingMode && (
-        <div className="card-panel row" style={{ marginBottom: 8 }}>
+        <div className="card-panel row" style={{ margin: '8px 0' }}>
           <span>Switch to a {pendingMode === 'cash' ? 'cash game' : 'tournament'}? This ends the current {table.mode === 'cash' ? 'cash session' : 'tournament'}.</span>
           <span className="spacer" />
           <button className="btn small primary" onClick={() => switchMode(pendingMode)}>Switch</button>
@@ -218,23 +244,29 @@ export function TableScreen({ profile, onProfile, onExit }: Props) {
         </div>
       )}
 
-      <div className="row small muted">
-        <span>Opponents: {sliderBand(Math.min(profile.settings.botSlider, profile.settings.maxSlider))} ({Math.min(profile.settings.botSlider, profile.settings.maxSlider)}/100)</span>
+      <div className="table-tools">
+        <span className="pill"><span className="hide-narrow">Opponents: </span>{sliderBand(slider)} <span className="faint">{slider}/100</span></span>
         <span className="spacer" />
-        <label className="row small"><input type="checkbox" checked={showStyles} onChange={(e) => setShowStyles(e.target.checked)} /> Show player types</label>
+        <label className="toggle"><input type="checkbox" checked={showStyles} onChange={(e) => setShowStyles(e.target.checked)} /> Player types</label>
       </div>
 
       <div className="table-wrap">
-        <div className="felt" />
+        <div className="rail" />
+        <div className="racetrack" />
+        <div className="felt" data-mark={GAME_MARK[structure ?? "no-limit"]} />
         <div className="board">
           <div className="cards">
-            {[0, 1, 2, 3, 4].map((k) => <PCard key={k} size={narrow ? 'sm' : undefined} card={h?.board[k] !== undefined ? cardToString(h.board[k]) : null} dim={h?.board[k] === undefined} />)}
+            {[0, 1, 2, 3, 4].map((k) => {
+              const c = h?.board[k] !== undefined ? cardToString(h.board[k]) : null;
+              return <PCard key={k + (c ?? '-')} size={narrow ? 'sm' : 'md'} card={c} dim={!c} deal={!!c} delay={c && k < 3 ? k * 90 : 0} />;
+            })}
           </div>
-          <div className="pot">Pot {(pot / bb).toFixed(1)}bb{table.mode === 'tournament' ? ` (${pot})` : ''}</div>
+          {collected > 0 && !h?.complete && <ChipStack className="pot" amount={collected} bb={bb} label={`Pot ${+(collected / bb).toFixed(1)}bb`} />}
+          {pot > 0 && !h?.complete && <div className="pot-total mono-num">Total pot {+(pot / bb).toFixed(1)}bb{table.mode === 'tournament' ? ` (${pot})` : ''}</div>}
           {h?.complete && h.result && (
-            <div className="small" style={{ textAlign: 'center', maxWidth: 300 }}>
+            <div className="result-line">
               {h.result.pots.map((p, k) => (
-                <div key={k}>{p.winners.map((w) => h.players[w].name).join(' and ')} win{p.winners.length === 1 ? 's' : ''} {(p.amount / bb).toFixed(1)}bb{p.handName ? ` with ${p.handName.toLowerCase()}` : ''}</div>
+                <div key={k}><b>{p.winners.map((w) => h.players[w].name).join(' and ')}</b> win{p.winners.length === 1 ? 's' : ''} {(p.amount / bb).toFixed(1)}bb{p.handName ? ` with ${p.handName.toLowerCase()}` : ''}</div>
               ))}
             </div>
           )}
@@ -247,28 +279,36 @@ export function TableScreen({ profile, onProfile, onExit }: Props) {
           const acting = h && !h.complete && h.toAct === k;
           const bot = seat.botIndex !== null ? table.bots[seat.botIndex] : null;
           const out = seat.place !== null || (seat.stack === 0 && !p);
-          const bx = 50 + (x - 50) * 0.62, by = 50 + (y - 50) * 0.55;
+          const won = !!(h?.complete && winners.has(k));
+          const bx = 50 + (x - 50) * (narrow ? 0.4 : 0.6), by = 50 + (y - 50) * (narrow ? 0.46 : 0.52);
+          const act = h && p && !h.complete ? lastAction(h, k) : null;
+          const wonAmt = won && h?.result ? h.result.pots.filter((q) => q.winners.includes(k)).reduce((a, q) => a + q.amount / q.winners.length, 0) : 0;
+          const holeSize = seat.isHero ? (narrow ? 'sm' : 'md') : omaha || narrow ? 'xs' : 'sm';
           return (
             <div key={si}>
-              <div className={['seat', acting ? 'acting' : '', p?.folded ? 'folded' : '', out ? 'out' : '', h?.complete && winners.has(k) ? 'winner' : ''].join(' ')} style={{ left: `${x}%`, top: `${y}%` }}>
-                <div className={'hole' + (h && isOmaha(h) ? ' four' : '')}>
-                  {p && !p.folded ? <Cards cards={p.hole.map((c) => (reveal ? cardToString(c) : null))} size="sm" /> : <span style={{ display: 'inline-block', height: 54 }} />}
+              <div className={['seat', seat.isHero ? 'hero' : '', acting ? 'acting' : '', p?.folded ? 'folded' : '', out ? 'out' : '', won ? 'winner' : ''].filter(Boolean).join(' ')} style={{ left: `${x}%`, top: `${y}%` }}>
+                <div className={'hole' + (omaha ? ' four' : '')} key={s.handNumber}>
+                  {p && !p.folded ? <Cards cards={p.hole.map((c) => (reveal ? cardToString(c) : null))} size={holeSize} deal /> : null}
                 </div>
-                <div className="box">
-                  <div className="name">{seat.name}{p ? ` · ${positionName(h!, k)}` : ''}</div>
-                  <div className="stack">{out ? (seat.place ? `Finished ${ordinal(seat.place)}` : 'Out') : `${((p ? p.stack : seat.stack) / bb).toFixed(1)}bb`}{table.mode === 'tournament' && !out ? ` · ${p ? p.stack : seat.stack}` : ''}</div>
-                  {bot && showStyles && <div className="style">{STYLES[bot.style].label}</div>}
-                  <div className="last">{h && p ? lastAction(h, k) : ''}</div>
-                  {h?.complete && reveal && h.result?.handNames[k] && <div className="last" style={{ color: 'var(--accent)' }}>{h.result.handNames[k]}</div>}
+                <div className="pod">
+                  {won ? <span className="act a-win">Wins {+(wonAmt / bb).toFixed(1)}bb</span>
+                    : act ? <span className={'act a-' + act.kind} key={act.text}>{act.text}</span> : null}
+                  <Avatar chip p={{ name: seat.name, color: seat.isHero ? profile.color : BOT_COLORS[si % BOT_COLORS.length] }} />
+                  <div className="plate">
+                    <div className="name">{seat.name}{p ? <span className="pos">{positionName(h!, k)}</span> : null}</div>
+                    <div className="stack mono-num">{out ? (seat.place ? `Finished ${ordinal(seat.place)}` : 'Out') : `${((p ? p.stack : seat.stack) / bb).toFixed(1)}bb`}{table.mode === 'tournament' && !out ? <span className="faint" style={{ fontSize: 11, fontWeight: 500 }}> {p ? p.stack : seat.stack}</span> : null}</div>
+                    {bot && showStyles && <div className="style">{STYLES[bot.style].label}</div>}
+                    {h?.complete && reveal && h.result?.handNames[k] && <div className="handname">{h.result.handNames[k]}</div>}
+                  </div>
                 </div>
               </div>
               {p && p.committed > 0 && !h!.complete && (
-                <div className="bet" style={{ position: 'absolute', left: `${bx}%`, top: `${by}%`, transform: 'translate(-50%, -50%)', fontSize: 13, background: 'rgba(0,0,0,0.55)', borderRadius: 999, padding: '2px 8px' }}>
-                  {(p.committed / bb).toFixed(1)}bb
+                <div className="bet" style={{ left: `${bx}%`, top: `${by}%` }} key={`${s.handNumber}-${h!.street}`}>
+                  <ChipStack amount={p.committed} bb={bb} />
                 </div>
               )}
               {h && k === h.button && (
-                <div className="dealer" style={{ left: `${50 + (x - 50) * 0.78 + 3}%`, top: `${50 + (y - 50) * 0.74}%` }}>D</div>
+                <div className="dealer" style={{ left: `${50 + (x - 50) * 0.74 + (x >= 50 ? -4 : 4)}%`, top: `${50 + (y - 50) * 0.7}%` }}>D</div>
               )}
             </div>
           );
@@ -279,14 +319,24 @@ export function TableScreen({ profile, onProfile, onExit }: Props) {
         <ActionBar h={h} legal={legal} amount={amount} setAmount={setAmount} onAct={heroAct} kid={kid} tournament={table.mode === 'tournament'} />
       )}
 
+      {h && !h.complete && !legal && (
+        <div className="action-bar waiting"><div className="hand-row"><span className="muted">{h.toAct !== null ? `${h.players[h.toAct].name} is thinking...` : 'Dealing...'}</span></div></div>
+      )}
+
       {h?.complete && !tourneyOver && !heroBusted && (
         <div className="action-bar">
-          <div className="row">
-            {reviewing && <span className="muted">Coach is looking at your hand...</span>}
+          <div className="done-bar">
+            {reviewing && <span className="muted">The coach is looking at your hand...</span>}
             {review && review.decisions.length > 0 && (
-              <span>Hand score: <b>{review.score ?? 'n/a'}</b> {review.net >= 0 ? `· won ${review.netBb.toFixed(1)}bb` : `· lost ${(-review.netBb).toFixed(1)}bb`}</span>
+              <span className="score-chip">
+                {review.score !== null && <Ring p={review.score} color={scoreColor(review.score)}>{review.score}</Ring>}
+                <span>
+                  <span className="muted small" style={{ display: 'block' }}>Hand score</span>
+                  <span className={Math.abs(review.netBb) < 0.05 ? 'muted' : review.net >= 0 ? 'up' : 'down'}>{netText(review.netBb)}</span>
+                </span>
+              </span>
             )}
-            {review && review.decisions.length === 0 && <span className="muted">You didn't have a decision this hand.</span>}
+            {review && review.decisions.length === 0 && <span className="muted">No decision for you this hand.</span>}
             <span className="spacer" />
             {review && review.decisions.length > 0 && <button className="btn" onClick={() => setShowReview(true)}>Coach breakdown</button>}
             <button className="btn primary big" onClick={next}>Next hand</button>
@@ -296,32 +346,45 @@ export function TableScreen({ profile, onProfile, onExit }: Props) {
 
       {heroBusted && (
         <div className="action-bar">
-          <div className="row">
-            <span>You're out of chips.</span>
+          <div className="done-bar">
+            <span style={{ fontSize: 17, fontWeight: 600 }}>You're out of chips.</span>
             <span className="spacer" />
             {review && <button className="btn" onClick={() => setShowReview(true)}>Coach breakdown</button>}
-            <button className="btn primary" onClick={() => { setTable((t) => ({ ...t, session: nextHand(heroRebuy(t.session)) })); setReview(null); }}>Rebuy 100bb</button>
+            <button className="btn primary big" onClick={() => { setTable((t) => ({ ...t, session: nextHand(heroRebuy(t.session)) })); setReview(null); }}>Rebuy 100bb</button>
           </div>
         </div>
       )}
 
       {tourneyOver && (
         <div className="action-bar">
-          <div className="row">
-            <span style={{ fontSize: 18 }}>
+          <div className="done-bar">
+            <span style={{ fontSize: 18, fontWeight: 600 }}>
               {hero.place === 1 ? 'You won the tournament!' : `You finished ${ordinal(hero.place ?? n)} of ${n}.`}
               {hero.place !== null && hero.place <= s.payouts.length ? ` That pays ${s.payouts[hero.place - 1]}% of the prize pool.` : ''}
             </span>
             <span className="spacer" />
             {review && <button className="btn" onClick={() => setShowReview(true)}>Last hand breakdown</button>}
-            <button className="btn primary" onClick={() => switchMode('tournament')}>New tournament</button>
+            <button className="btn primary big" onClick={() => switchMode('tournament')}>New tournament</button>
           </div>
         </div>
       )}
 
-      <div className="card-panel" style={{ marginTop: 12 }}>
-        <div className="row"><h3 style={{ margin: 0 }}>This session</h3><span className="spacer" /><span className="muted small">Level up by playing well, not by winning chips. Track: {TRACKS[profile.track].label}</span></div>
-        <div className="log">{log.length ? log.map((l, i) => <div key={i}>{l}</div>) : 'No hands finished yet.'}</div>
+      <div className="card-panel session-log">
+        <div className="row" style={{ marginBottom: 8 }}>
+          <h3 style={{ margin: 0 }}>This session</h3>
+          {log.length > 0 && table.mode === 'cash' && <span className={'pill ' + (sessionNet >= 0 ? 'up' : 'down')}>{sessionNet >= 0 ? '+' : ''}{sessionNet.toFixed(1)}bb</span>}
+          <span className="spacer" />
+          <span className="muted small">Level up by playing well, not by winning chips. Track: {TRACKS[profile.track].label}</span>
+        </div>
+        <div className="log">
+          {log.length ? log.map((l, i) => (
+            <div key={i}>
+              <span className="faint mono-num" style={{ minWidth: 64 }}>Hand {l.hand}</span>
+              <b className={'mono-num ' + (l.net > 0 ? 'plus' : l.net < 0 ? 'minus' : '')} style={{ minWidth: 64 }}>{l.net > 0 ? '+' : ''}{l.net.toFixed(1)}bb</b>
+              <span>{l.name}</span>
+            </div>
+          )) : 'No hands finished yet.'}
+        </div>
       </div>
 
       {showReview && review && <ReviewPanel review={review} kid={kid} onClose={() => setShowReview(false)} />}
@@ -382,27 +445,35 @@ function ActionBar({ h, legal, amount, setAmount, onAct, kid, tournament }: {
   const allIn = (limit ? legal.minTo : amount) >= me.committed + me.stack;
   const fmt = (x: number) => `${+(x / bb).toFixed(1)}bb`;
   const potOdds = toCall > 0 ? toCall / (pot + toCall) : 0;
+  const streetName = h.street === 'preflop' ? 'Before the flop' : h.street[0].toUpperCase() + h.street.slice(1);
+  const raiseTo = limit ? legal.minTo : amount;
   return (
     <div className="action-bar">
-      <div className="row small muted">
-        <span>Your cards: </span><Cards cards={me.hole.map(cardToString)} size="sm" />
+      <div className="hand-row">
+        <span className="pill gold">{streetName}</span>
+        <span className="odds hide-narrow">Pot <b className="mono-num">{fmt(pot)}</b></span>
+        {toCall > 0 && <span className="odds">To call <b className="mono-num">{fmt(toCall)}</b></span>}
+        {toCall > 0 && !kid && <span className="odds">Pot odds <b className="mono-num">{Math.round(potOdds * 100)}%</b></span>}
         <span className="spacer" />
-        {toCall > 0 && <span>To call {fmt(toCall)} into {fmt(pot)}{kid ? '' : ` · pot odds ${Math.round(potOdds * 100)}%`}</span>}
+        <span className="odds hide-narrow">Stack <b className="mono-num">{fmt(me.stack)}</b></span>
       </div>
       {canAgg && !limit && (
-        <div className="grid" style={{ gap: 6 }}>
+        <div className="sizer">
           <div className="presets">
-            {presets.map((p) => <button key={p.label} className="btn small" onClick={() => setAmount(p.to)}>{p.label}</button>)}
+            {presets.map((p) => <button key={p.label} className={'btn' + (p.to === amount ? ' on' : '')} onClick={() => setAmount(p.to)}>{p.label}</button>)}
           </div>
           <input type="range" min={legal.minTo} max={legal.maxTo} step={1} value={amount} onChange={(e) => setAmount(Number(e.target.value))} aria-label="Raise amount" />
+          <span className="amount mono-num">{fmt(amount)}</span>
         </div>
       )}
       <div className="buttons">
-        {legal.canFold ? <button className="btn fold" onClick={() => onAct({ type: 'fold' })}>Fold</button> : <button className="btn fold" disabled>Fold</button>}
-        {legal.canCheck ? <button className="btn call" onClick={() => onAct({ type: 'check' })}>Check</button> : <button className="btn call" onClick={() => onAct({ type: 'call' })}>Call {fmt(toCall)}{toCall >= me.stack ? ' (all-in)' : ''}</button>}
+        <button className="btn fold" disabled={!legal.canFold} onClick={() => onAct({ type: 'fold' })}>Fold</button>
+        {legal.canCheck
+          ? <button className="btn call" onClick={() => onAct({ type: 'check' })}>Check</button>
+          : <button className="btn call" onClick={() => onAct({ type: 'call' })}>Call<small className="mono-num">{fmt(toCall)}{toCall >= me.stack ? ' all-in' : ''}</small></button>}
         {canAgg ? (
-          <button className="btn raise" onClick={() => onAct({ type: legal.canBet ? 'bet' : 'raise', to: limit ? legal.minTo : amount })}>
-            {allIn ? 'All-in' : legal.canBet ? 'Bet' : 'Raise to'} {fmt(limit ? legal.minTo : amount)}
+          <button className="btn raise" onClick={() => onAct({ type: legal.canBet ? 'bet' : 'raise', to: raiseTo })}>
+            {allIn ? 'All-in' : legal.canBet ? 'Bet' : 'Raise to'}<small className="mono-num">{fmt(raiseTo)}</small>
           </button>
         ) : <button className="btn raise" disabled>Raise</button>}
       </div>
