@@ -11,6 +11,7 @@
 # Usage:
 #   bash scripts/fetch-transcripts.sh                              # whole channel
 #   bash scripts/fetch-transcripts.sh scripts/teaching-videos.tsv  # one list
+#   JOBS=4 bash scripts/fetch-transcripts.sh                       # 4 downloads at once
 # Safe to re-run: videos already done (or known to have no captions) are skipped.
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -18,6 +19,18 @@ list="${1:-scripts/channel-videos.tsv}"
 mkdir -p transcripts
 command -v yt-dlp >/dev/null || { echo "yt-dlp not found. Install with: brew install yt-dlp"; exit 1; }
 touch transcripts/_none.txt
+jobs="${JOBS:-1}"
+if [ "$jobs" -gt 1 ] && [ -z "${SHARD:-}" ]; then
+  # Deal the list into $jobs shards and run one worker per shard.
+  for i in $(seq 0 $((jobs - 1))); do
+    awk -v n="$jobs" -v i="$i" 'NR % n == i' "$list" > "transcripts/_shard$i.tsv"
+    SHARD=$i bash "$0" "transcripts/_shard$i.tsv" &
+  done
+  wait
+  echo "All shards done. Transcripts: $(ls transcripts/*.txt | grep -vc '/_') of $(grep -c . "$list")"
+  exit 0
+fi
+err="transcripts/_err${SHARD:-0}.txt"
 total=0; got=0; none=0
 while IFS=$'\t' read -r id _secs _title; do
   [ -z "$id" ] && continue
@@ -28,7 +41,7 @@ while IFS=$'\t' read -r id _secs _title; do
   # Manual English captions first, then YouTube's auto captions.
   for langs in "en" "en-orig,en-US,en.*"; do
     yt-dlp --skip-download --write-subs --write-auto-subs --sub-langs "$langs" --sub-format json3 \
-      --sleep-requests 1 -o "transcripts/$id.%(ext)s" -- "$url" >/dev/null 2>transcripts/_last-error.txt || true
+      --sleep-requests 1 -o "transcripts/$id.%(ext)s" -- "$url" >/dev/null 2>"$err" || true
     f=$(ls transcripts/"$id".*json3 2>/dev/null | head -1)
     [ -n "$f" ] && break
   done
@@ -36,7 +49,7 @@ while IFS=$'\t' read -r id _secs _title; do
     python3 scripts/json3-to-text.py "$f" "transcripts/$id.txt" && rm -f transcripts/"$id".*json3
     got=$((got + 1)); echo "[$total] ok $id"
   else
-    if grep -qiE "sign in|bot|429|too many" transcripts/_last-error.txt; then
+    if grep -qiE "sign in|bot|429|too many" "$err"; then
       echo "[$total] blocked by YouTube on $id, stopping. Wait an hour and re-run."; break
     fi
     echo "$id" >> transcripts/_none.txt; none=$((none + 1)); echo "[$total] no captions $id"
