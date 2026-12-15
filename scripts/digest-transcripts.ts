@@ -12,6 +12,10 @@
  * transcripts/_digest/ (local study material, never committed).
  *
  * Usage: npx vite-node scripts/digest-transcripts.ts [batches=16]
+ *
+ * Full mode writes every minute of every matching video instead of the best
+ * minutes, for a complete read (e.g. vlogs, where hands come up between chatter):
+ *   npx vite-node scripts/digest-transcripts.ts full <wordsPerBatch> [titleRegex] [outDir]
  */
 import { readdirSync, readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -34,7 +38,7 @@ function gameOfTitle(title: string): string {
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
-function digest(id: string, title: string): { text: string; words: number } | null {
+function digest(id: string, title: string, full = false): { text: string; words: number } | null {
   const lines = parseTxt(readFileSync(join(DIR, `${id}.txt`), 'utf8'));
   if (!lines.length) return null;
   const end = lines[lines.length - 1].t;
@@ -47,6 +51,10 @@ function digest(id: string, title: string): { text: string; words: number } | nu
     wins.push({ start: s, text, score });
   }
   if (!wins.length) return null;
+  if (full) {
+    const body = wins.sort((a, b) => a.start - b.start).map((w) => `[${fmt(w.start)} = ${w.start}s] ${w.text}`).join('\n');
+    return { text: `### ${id} | ${gameOfTitle(title)} | ${title} | length ${fmt(end)}\n${body}\n`, words: body.split(/\s+/).length };
+  }
   const keep = Math.min(14, Math.max(2, Math.ceil(end / 420)));
   const best = wins.filter((w) => w.score >= 1.2).sort((a, b) => b.score - a.score).slice(0, keep);
   if (!best.length) best.push(wins.sort((a, b) => b.score - a.score)[0]);
@@ -56,6 +64,7 @@ function digest(id: string, title: string): { text: string; words: number } | nu
 }
 
 function main() {
+  if (process.argv[2] === 'full') return mainFull();
   const batches = Number(process.argv[2] ?? 16);
   const titles = new Map((JSON.parse(readFileSync('src/content/channel.json', 'utf8')) as [string, number, string][]).map(([id, , t]) => [id, t]));
   const ids = readdirSync(DIR).filter((f) => /^[\w-]{11}\.txt$/.test(f)).map((f) => f.slice(0, 11));
@@ -73,6 +82,26 @@ function main() {
   }
   flush();
   console.log(`Digested ${docs.length} of ${ids.length} transcripts, ${total} words, into ${n} batches of about ${Math.round(per)} words.`);
+}
+
+function mainFull() {
+  const per = Number(process.argv[3] ?? 70000);
+  const re = new RegExp(process.argv[4] ?? '.', 'i');
+  const out = process.argv[5] ?? join(DIR, '_full');
+  const titles = new Map((JSON.parse(readFileSync('src/content/channel.json', 'utf8')) as [string, number, string][]).map(([id, , t]) => [id, t]));
+  const ids = readdirSync(DIR).filter((f) => /^[\w-]{11}\.txt$/.test(f)).map((f) => f.slice(0, 11)).filter((id) => re.test(titles.get(id) ?? ''));
+  rmSync(out, { recursive: true, force: true });
+  mkdirSync(out, { recursive: true });
+  let n = 0, acc = 0, buf: string[] = [], total = 0, vids = 0;
+  const flush = () => { if (buf.length) writeFileSync(join(out, `batch-${String(++n).padStart(2, '0')}.txt`), buf.join('\n')); buf = []; acc = 0; };
+  for (const id of ids) {
+    const d = digest(id, titles.get(id) ?? '(untitled)', true);
+    if (!d) continue;
+    if (acc && acc + d.words > per) flush();
+    buf.push(d.text); acc += d.words; total += d.words; vids++;
+  }
+  flush();
+  console.log(`Full text of ${vids} videos, ${total} words, in ${n} batches of up to ${per} words.`);
 }
 
 main();
