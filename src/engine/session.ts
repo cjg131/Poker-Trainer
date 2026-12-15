@@ -1,0 +1,237 @@
+import { HandState, startHand, applyAction, PlayerAction, legalActions } from './holdem';
+import { Rng, makeRng, randomSeed } from './rng';
+
+/**
+ * A table session: the thing that lives between hands. It moves the button,
+ * raises tournament blinds, busts players, tops up cash stacks, and hands
+ * each new hand to the engine. Cash and tournament share this code; the mode
+ * switch only changes the blind schedule, rebuys and payouts.
+ */
+
+export type Mode = 'cash' | 'tournament';
+
+export interface SeatInfo {
+  id: string;
+  name: string;
+  stack: number;
+  isHero: boolean;
+  /** Finished place in a tournament (1 = winner), null while alive. */
+  place: number | null;
+  /** Index into the bot lineup, null for the hero. */
+  botIndex: number | null;
+}
+
+export interface BlindLevel {
+  sb: number;
+  bb: number;
+  ante: number;
+}
+
+/** Turbo sit-and-go schedule with a big blind ante from level 3. */
+export const TOURNAMENT_LEVELS: BlindLevel[] = [
+  { sb: 10, bb: 20, ante: 0 },
+  { sb: 15, bb: 30, ante: 0 },
+  { sb: 25, bb: 50, ante: 50 },
+  { sb: 40, bb: 80, ante: 80 },
+  { sb: 50, bb: 100, ante: 100 },
+  { sb: 75, bb: 150, ante: 150 },
+  { sb: 100, bb: 200, ante: 200 },
+  { sb: 150, bb: 300, ante: 300 },
+  { sb: 200, bb: 400, ante: 400 },
+  { sb: 300, bb: 600, ante: 600 },
+  { sb: 400, bb: 800, ante: 800 },
+  { sb: 500, bb: 1000, ante: 1000 },
+  { sb: 750, bb: 1500, ante: 1500 },
+  { sb: 1000, bb: 2000, ante: 2000 },
+];
+
+export interface SessionConfig {
+  mode: Mode;
+  seats: number;
+  heroName: string;
+  botNames: string[];
+  /** Cash: big blind size and buy-in in big blinds. */
+  cashBb?: number;
+  cashBuyInBb?: number;
+  /** Tournament: starting chips and hands per level. */
+  startingChips?: number;
+  handsPerLevel?: number;
+  seed?: number;
+}
+
+export interface SessionState {
+  config: SessionConfig;
+  seats: SeatInfo[];
+  /** Seat index of the button. */
+  button: number;
+  handNumber: number;
+  level: number;
+  hand: HandState | null;
+  /** Map from hand player index to seat index for the current hand. */
+  handSeats: number[];
+  finished: boolean;
+  /** Payout percentages by place for the tournament. */
+  payouts: number[];
+  heroRebuys: number;
+}
+
+export function payoutsFor(players: number): number[] {
+  if (players <= 3) return [100];
+  if (players <= 6) return [65, 35];
+  return [50, 30, 20];
+}
+
+export function createSession(config: SessionConfig): SessionState {
+  const n = config.seats;
+  const cashBb = config.cashBb ?? 2;
+  const startStack = config.mode === 'cash' ? cashBb * (config.cashBuyInBb ?? 100) : config.startingChips ?? 1500;
+  const seats: SeatInfo[] = Array.from({ length: n }, (_, i) => ({
+    id: i === 0 ? 'hero' : `bot${i}`,
+    name: i === 0 ? config.heroName : config.botNames[(i - 1) % config.botNames.length],
+    stack: startStack,
+    isHero: i === 0,
+    place: null,
+    botIndex: i === 0 ? null : i - 1,
+  }));
+  const rng = makeRng(config.seed ?? randomSeed());
+  return {
+    config,
+    seats,
+    button: Math.floor(rng() * n),
+    handNumber: 0,
+    level: 0,
+    hand: null,
+    handSeats: [],
+    finished: false,
+    payouts: payoutsFor(n),
+    heroRebuys: 0,
+  };
+}
+
+export function currentBlinds(s: SessionState): BlindLevel {
+  if (s.config.mode === 'cash') {
+    const bb = s.config.cashBb ?? 2;
+    return { sb: bb / 2, bb, ante: 0 };
+  }
+  return TOURNAMENT_LEVELS[Math.min(s.level, TOURNAMENT_LEVELS.length - 1)];
+}
+
+const alive = (s: SessionState) => s.seats.map((x, i) => (x.stack > 0 && x.place === null ? i : -1)).filter((i) => i >= 0);
+
+/** Deal the next hand. */
+export function nextHand(prev: SessionState, seed: number = randomSeed()): SessionState {
+  const s: SessionState = { ...prev, seats: prev.seats.map((x) => ({ ...x })) };
+  if (s.finished) return s;
+
+  if (s.config.mode === 'cash') {
+    // Bots who go broke reload; short bots top back up, the way most cash players do.
+    const buyIn = (s.config.cashBb ?? 2) * (s.config.cashBuyInBb ?? 100);
+    s.seats.forEach((x) => {
+      if (!x.isHero && x.stack < buyIn * 0.4) x.stack = buyIn;
+    });
+  }
+
+  const live = alive(s);
+  if (live.length < 2) {
+    s.finished = true;
+    return s;
+  }
+  // Move the button to the next live seat.
+  const n = s.seats.length;
+  let b = (s.button + 1) % n;
+  while (!live.includes(b)) b = (b + 1) % n;
+  s.button = b;
+  s.handNumber += 1;
+  if (s.config.mode === 'tournament') {
+    s.level = Math.floor((s.handNumber - 1) / (s.config.handsPerLevel ?? 10));
+  }
+  const tBlinds = currentBlinds(s);
+  const handSeats = live;
+  const buttonIdx = handSeats.indexOf(s.button);
+  s.handSeats = handSeats;
+  s.hand = startHand({
+    players: handSeats.map((si) => ({ id: s.seats[si].id, name: s.seats[si].name, stack: s.seats[si].stack, isHero: s.seats[si].isHero })),
+    button: buttonIdx,
+    sb: tBlinds.sb,
+    bb: tBlinds.bb,
+    ante: tBlinds.ante,
+    anteType: tBlinds.ante > 0 ? 'bb' : 'none',
+    seed,
+    handNumber: s.handNumber,
+  });
+  return s;
+}
+
+/** Apply one action in the current hand. */
+export function act(prev: SessionState, action: PlayerAction): SessionState {
+  if (!prev.hand) throw new Error('No hand in progress');
+  const s: SessionState = { ...prev, hand: applyAction(prev.hand, action) };
+  if (s.hand!.complete) settle(s);
+  return s;
+}
+
+/** Copy final stacks back to seats and handle busts. */
+function settle(s: SessionState) {
+  const h = s.hand!;
+  s.seats = s.seats.map((x) => ({ ...x }));
+  const startAlive = alive(s).length;
+  h.players.forEach((p, k) => {
+    s.seats[s.handSeats[k]].stack = p.stack;
+  });
+  if (s.config.mode === 'tournament') {
+    // Players who bust in the same hand share places by starting stack (bigger stack finishes higher).
+    const busted = s.handSeats.filter((si) => s.seats[si].stack === 0).sort((a, b) => {
+      const ka = s.handSeats.indexOf(a), kb = s.handSeats.indexOf(b);
+      return h.players[kb].startStack - h.players[ka].startStack;
+    });
+    let place = startAlive;
+    for (const si of busted.reverse()) s.seats[si].place = place--;
+    const remaining = alive(s);
+    if (remaining.length === 1) {
+      s.seats[remaining[0]].place = 1;
+      s.finished = true;
+    }
+    const hero = s.seats.find((x) => x.isHero)!;
+    if (hero.place !== null) s.finished = true;
+  }
+}
+
+export function heroSeat(s: SessionState): number {
+  return s.seats.findIndex((x) => x.isHero);
+}
+
+/** Index of the hero in the current hand, or -1 if not dealt in. */
+export function heroInHand(s: SessionState): number {
+  return s.hand ? s.hand.players.findIndex((p) => p.isHero) : -1;
+}
+
+export function isHeroTurn(s: SessionState): boolean {
+  return !!s.hand && !s.hand.complete && s.hand.toAct !== null && s.hand.players[s.hand.toAct].isHero;
+}
+
+/** Cash game: hero rebuys to the full buy-in. */
+export function heroRebuy(prev: SessionState): SessionState {
+  const s: SessionState = { ...prev, seats: prev.seats.map((x) => ({ ...x })) };
+  const buyIn = (s.config.cashBb ?? 2) * (s.config.cashBuyInBb ?? 100);
+  const h = s.seats.find((x) => x.isHero)!;
+  if (s.config.mode === 'cash' && h.stack < buyIn) {
+    h.stack = buyIn;
+    s.heroRebuys += 1;
+    s.finished = false;
+  }
+  return s;
+}
+
+/** Run bots until it is the hero's turn or the hand ends. `decide` is injected so this file has no bot dependency. */
+export function runBots(prev: SessionState, decide: (s: SessionState) => PlayerAction, maxSteps = 200): SessionState {
+  let s = prev;
+  let steps = 0;
+  while (s.hand && !s.hand.complete && !isHeroTurn(s) && legalActions(s.hand) && steps++ < maxSteps) {
+    s = act(s, decide(s));
+  }
+  return s;
+}
+
+export function seatRng(seed: number): Rng {
+  return makeRng(seed);
+}

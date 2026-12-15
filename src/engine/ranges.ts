@@ -10,7 +10,7 @@ import preflopEquity from './preflopEquity.json';
  * can play, so the charts are keyed by how many players still act behind you.
  */
 
-const EQ = preflopEquity as Record<string, [number, number]>;
+const EQ = preflopEquity as unknown as Record<string, [number, number]>;
 export const equityVsRandom = (cls: string): number => EQ[cls]?.[0] ?? 0;
 export const equityVsTwo = (cls: string): number => EQ[cls]?.[1] ?? 0;
 

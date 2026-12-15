@@ -1,0 +1,104 @@
+import { parseCards, Card } from '../../engine/cards';
+import { startHand, playActions, HandConfig, applyAction, PlayerAction, HandState } from '../../engine/holdem';
+import { reviewDecision, reviewHand } from '../analyze';
+
+/** 6-max table, hero at `heroIdx`, button at seat 0 unless given. Holes listed by seat. */
+function table(holes: string[], board: string, heroIdx: number, extra: Partial<HandConfig> = {}): HandState {
+  const button = extra.button ?? 0;
+  const n = holes.length;
+  const hs = holes.map(parseCards);
+  const deck: Card[] = [];
+  for (let r = 0; r < 2; r++) for (let k = 1; k <= n; k++) deck.push(hs[(button + k) % n][r]);
+  const stacks = (extra as { stacks?: number[] }).stacks;
+  return startHand({
+    players: holes.map((_, i) => ({ id: `p${i}`, name: `P${i}`, stack: stacks?.[i] ?? 200, isHero: i === heroIdx })),
+    button, sb: 1, bb: 2, seed: 1, presetDeck: deck.concat(parseCards(board)), ...extra,
+  });
+}
+
+const H = ['2c3d', '4c5d', '6h8s', 'Td9c', 'JcQd', 'KhKd'];
+const verdictOf = (s: HandState, hero: number, a: PlayerAction, tournament = false) => reviewDecision(s, hero, a, { tournament, trials: 800 }).verdict;
+
+describe('preflop coaching', () => {
+  // 6 players, button seat 0: SB 1, BB 2, UTG 3, HJ 4, CO 5.
+  it('flags 72o opened from UTG as a mistake', () => {
+    const holes = H.slice(); holes[3] = '7c2d';
+    const s = table(holes, '2h3h4h5s6s', 3);
+    expect(verdictOf(s, 3, { type: 'raise', to: 5 })).toBe('mistake');
+  });
+  it('approves AKs opened from the button', () => {
+    const holes = H.slice(); holes[0] = 'AsKs';
+    let s = table(holes, '2h3h4h5s6s', 0);
+    s = playActions(s, [{ type: 'fold' }, { type: 'fold' }, { type: 'fold' }]);
+    expect(verdictOf(s, 0, { type: 'raise', to: 5 })).toBe('good');
+  });
+  it('flags an oversized open for sizing', () => {
+    const holes = H.slice(); holes[0] = 'AsKs';
+    let s = table(holes, '2h3h4h5s6s', 0);
+    s = playActions(s, [{ type: 'fold' }, { type: 'fold' }, { type: 'fold' }]);
+    const r = reviewDecision(s, 0, { type: 'raise', to: 20 }, { tournament: false });
+    expect(r.verdict).toBe('okay');
+    expect(r.concepts).toContain('raise-sizing');
+  });
+  it('flags folding K9s in the big blind to a button min-open', () => {
+    const holes = H.slice(); holes[2] = 'Kh9h';
+    let s = table(holes, '2h3h4h5s6s', 2);
+    s = playActions(s, [{ type: 'fold' }, { type: 'fold' }, { type: 'fold' }, { type: 'raise', to: 5 }, { type: 'fold' }]);
+    const r = reviewDecision(s, 2, { type: 'fold' }, { tournament: false });
+    expect(r.verdict).toBe('mistake');
+    expect(r.concepts).toContain('blind-defense');
+  });
+  it('short stack: shoving A9o from the button at 8bb is right, limping is wrong', () => {
+    const holes = H.slice(); holes[0] = 'Ad9c';
+    let s = table(holes, '2h3h4h5s6s', 0, { stacks: [16, 200, 200, 200, 200, 200] } as Partial<HandConfig>);
+    s = playActions(s, [{ type: 'fold' }, { type: 'fold' }, { type: 'fold' }]);
+    expect(verdictOf(s, 0, { type: 'raise', to: 16 }, true)).toBe('good');
+    expect(verdictOf(s, 0, { type: 'call' }, true)).toBe('mistake');
+  });
+});
+
+describe('postflop coaching', () => {
+  // Heads-up on the river: hero (BB) has the nuts, checks. Villain on button.
+  function riverSpot(heroHole: string, villainHole: string, board: string) {
+    let s = startHand({
+      players: [{ id: 'v', name: 'V', stack: 200 }, { id: 'h', name: 'Hero', stack: 200, isHero: true }],
+      button: 0, sb: 1, bb: 2, seed: 1,
+      presetDeck: [...parseCards(heroHole.slice(0, 2)), ...parseCards(villainHole.slice(0, 2)), ...parseCards(heroHole.slice(2)), ...parseCards(villainHole.slice(2)), ...parseCards(board)],
+    });
+    // Button raises, BB calls, then checks to the river.
+    s = playActions(s, [{ type: 'raise', to: 6 }, { type: 'call' }]);
+    while (s.street !== 'river') s = applyAction(s, { type: 'check' });
+    return s;
+  }
+  it('checking the nuts on the river is missed value', () => {
+    const s = riverSpot('AhKh', 'QcJd', 'Th9h2h3c7s');
+    expect(s.toAct).toBe(1);
+    const r = reviewDecision(s, 1, { type: 'check' }, { tournament: false, trials: 800 });
+    expect(r.verdict).toBe('mistake');
+    expect(r.concepts).toContain('value-betting');
+  });
+  it('calling a big river bet with nothing is a mistake, folding is good', () => {
+    let s = riverSpot('4c3d', 'AsAd', 'KhQh8s7c2s');
+    s = applyAction(s, { type: 'check' });
+    s = applyAction(s, { type: 'bet', to: 12 });
+    expect(['mistake', 'big-mistake']).toContain(verdictOf(s, 1, { type: 'call' }));
+    expect(verdictOf(s, 1, { type: 'fold' })).toBe('good');
+  });
+});
+
+describe('whole-hand review', () => {
+  it('produces a scored review with concepts', () => {
+    const holes = H.slice(); holes[0] = 'AsKs';
+    let s = table(holes, 'Ks7d2c9h3s', 0);
+    s = playActions(s, [{ type: 'fold' }, { type: 'fold' }, { type: 'fold' }, { type: 'raise', to: 5 }, { type: 'fold' }, { type: 'call' }]);
+    while (!s.complete) {
+      s = applyAction(s, s.currentBet > s.players[s.toAct!].committed ? { type: 'call' } : s.players[s.toAct!].isHero ? { type: 'bet', to: Math.round(s.players.reduce((a, p) => a + p.totalCommitted, 0) * 0.6) } : { type: 'check' });
+    }
+    const r = reviewHand(s, { tournament: false, trials: 600 });
+    expect(r.decisions.length).toBeGreaterThanOrEqual(4);
+    expect(r.score).not.toBeNull();
+    expect(r.score!).toBeGreaterThan(60);
+    expect(r.concepts.length).toBeGreaterThan(0);
+    expect(r.villainStory.length).toBeGreaterThan(0);
+  });
+});
