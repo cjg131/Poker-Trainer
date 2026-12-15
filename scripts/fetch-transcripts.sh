@@ -18,7 +18,7 @@ cd "$(dirname "$0")/.."
 list="${1:-scripts/channel-videos.tsv}"
 mkdir -p transcripts
 command -v yt-dlp >/dev/null || { echo "yt-dlp not found. Install with: brew install yt-dlp"; exit 1; }
-touch transcripts/_none.txt
+touch transcripts/_none.txt transcripts/_agegate.txt
 jobs="${JOBS:-1}"
 if [ "$jobs" -gt 1 ] && [ -z "${SHARD:-}" ]; then
   # Deal the list into $jobs shards and run one worker per shard.
@@ -37,6 +37,7 @@ while IFS=$'\t' read -r id _secs _title; do
   total=$((total + 1))
   if [ -s "transcripts/$id.txt" ]; then got=$((got + 1)); continue; fi
   if grep -qx "$id" transcripts/_none.txt; then none=$((none + 1)); continue; fi
+  if [ -z "${RETRY_AGEGATE:-}" ] && grep -qx "$id" transcripts/_agegate.txt 2>/dev/null; then continue; fi
   url="https://www.youtube.com/watch?v=$id"
   # Manual English captions first, then YouTube's auto captions.
   for langs in "en" "en-orig,en-US,en.*"; do
@@ -49,8 +50,13 @@ while IFS=$'\t' read -r id _secs _title; do
     python3 scripts/json3-to-text.py "$f" "transcripts/$id.txt" && rm -f transcripts/"$id".*json3
     got=$((got + 1)); echo "[$total] ok $id"
   else
-    if grep -qiE "sign in|bot|429|too many" "$err"; then
+    if grep -qiE "not a bot|HTTP Error 429|too many requests" "$err"; then
       echo "[$total] blocked by YouTube on $id, stopping. Wait an hour and re-run."; break
+    fi
+    if grep -qi "confirm your age" "$err"; then
+      # Age-gated (gambling content): YouTube only serves these to a signed-in account.
+      grep -qx "$id" transcripts/_agegate.txt 2>/dev/null || echo "$id" >> transcripts/_agegate.txt
+      echo "[$total] age-gated $id"; sleep 2; continue
     fi
     echo "$id" >> transcripts/_none.txt; none=$((none + 1)); echo "[$total] no captions $id"
   fi
