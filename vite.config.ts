@@ -8,6 +8,7 @@ export default defineConfig({
   base: './',
   plugins: [react()],
   test: {
+    include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'scripts/**/*.test.ts'],
     globals: true,
     environment: 'node',
     testTimeout: 120000,

@@ -9,7 +9,11 @@
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "smoke": "node scripts/smoke-browser.mjs",
+    "transcripts:fetch": "bash scripts/fetch-transcripts.sh",
+    "transcripts:index": "vite-node scripts/index-transcripts.ts",
+    "catalog": "python3 scripts/build-video-catalog.py"
   },
   "dependencies": {
     "react": "^18.3.1",
@@ -23,6 +27,7 @@
     "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "^6.3.1",
     "jsdom": "^31.3.0",
+    "playwright-core": "^1.66.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.3",
     "vite-node": "^6.0.0",
