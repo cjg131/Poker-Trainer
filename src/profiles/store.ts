@@ -118,8 +118,18 @@ export function newProfile(name: string, track: Track, index: number): Profile {
   };
 }
 
-export function load(storage: Pick<Storage, 'getItem'> = localStorage): AppData {
+/** Browsers can block storage entirely (private mode, sandboxed frames); never let that crash the app. */
+function browserStorage(): Storage | null {
   try {
+    return typeof localStorage !== 'undefined' ? localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+export function load(storage: Pick<Storage, 'getItem'> | null = browserStorage()): AppData {
+  try {
+    if (!storage) return emptyData();
     const raw = storage.getItem(KEY);
     if (!raw) return emptyData();
     const d = JSON.parse(raw) as AppData;
@@ -130,9 +140,9 @@ export function load(storage: Pick<Storage, 'getItem'> = localStorage): AppData 
   }
 }
 
-export function save(d: AppData, storage: Pick<Storage, 'setItem'> = localStorage) {
+export function save(d: AppData, storage: Pick<Storage, 'setItem'> | null = browserStorage()) {
   try {
-    storage.setItem(KEY, JSON.stringify(d));
+    storage?.setItem(KEY, JSON.stringify(d));
   } catch {
     // Storage full or blocked (private mode). The app keeps working in memory.
   }

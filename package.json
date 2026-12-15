@@ -13,7 +13,8 @@
     "smoke": "node scripts/smoke-browser.mjs",
     "transcripts:fetch": "bash scripts/fetch-transcripts.sh",
     "transcripts:index": "vite-node scripts/index-transcripts.ts",
-    "catalog": "python3 scripts/build-video-catalog.py"
+    "catalog": "python3 scripts/build-video-catalog.py",
+    "build:single": "vite build --config vite.single.config.ts"
   },
   "dependencies": {
     "react": "^18.3.1",
@@ -31,6 +32,7 @@
     "typescript": "^7.0.2",
     "vite": "^8.4.3",
     "vite-node": "^6.0.0",
+    "vite-plugin-singlefile": "^2.3.4",
     "vitest": "^5.1.2"
   }
 }

@@ -558,6 +558,9 @@ export function ParentScreen({ data, onData, back }: { data: AppData; onData: (d
             a.download = `holdem-trainer-backup-${new Date().toISOString().slice(0, 10)}.json`;
             a.click();
           }}>Download backup</button>
+          <button className="btn" onClick={() => {
+            navigator.clipboard.writeText(exportData(data)).then(() => setMsg('Backup copied. Paste it into a note or file to keep it.'), () => setMsg('Copy was blocked by the browser. Use Download instead.'));
+          }}>Copy backup</button>
         </div>
         <textarea value={importText} onChange={(e) => setImportText(e.target.value)} placeholder="Paste a backup file's contents here to restore it on this device" rows={4} style={{ background: 'var(--panel-2)', color: 'var(--text)', border: '1px solid var(--line)', borderRadius: 8, padding: 8 }} />
         <div className="row"><button className="btn" disabled={!importText.trim()} onClick={() => { try { onData(importData(importText)); setMsg('Backup restored'); setImportText(''); } catch (e) { setMsg((e as Error).message); } }}>Restore backup</button></div>
