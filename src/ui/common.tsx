@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { CONCEPT_BY_ID, ConceptId, conceptVideos } from '../content/concepts';
 import { VIDEO_BY_ID, youtubeUrl, formatTime } from '../content/videos';
+import { channelVideo } from '../content/channel';
+import { Insight, insightsFor } from '../content/insights';
 import { Verdict, VERDICT_LABEL } from '../coach/analyze';
 import { Profile, levelFor } from '../profiles/store';
 
@@ -28,7 +30,7 @@ export function VideoLinks({ id }: { id: ConceptId }) {
   return (
     <ul style={{ paddingLeft: 18, margin: '6px 0' }}>
       {vids.map((v) => {
-        const meta = VIDEO_BY_ID[v.id];
+        const meta = VIDEO_BY_ID[v.id] ?? channelVideo(v.id);
         return (
           <li key={v.id + (v.start ?? '')} style={{ margin: '4px 0' }}>
             <a href={youtubeUrl(v.id, v.start)} target="_blank" rel="noreferrer">{meta?.title ?? v.note}</a>
@@ -48,11 +50,38 @@ export function ConceptModal({ id, kid, onClose }: { id: ConceptId; kid: boolean
         <div className="row"><h2 style={{ margin: 0 }}>{c.title}</h2><span className="spacer" /><button className="btn small" onClick={onClose}>Close</button></div>
         <p>{kid ? c.kidSummary : c.summary}</p>
         <ul>{c.keyPoints.map((k) => <li key={k}>{k}</li>)}</ul>
+        <ChannelNotes id={id} kid={kid} />
         <h3>Watch Daniel teach it</h3>
         <VideoLinks id={id} />
         <p className="muted small">Videos open on YouTube, on Daniel Negreanu's channel.</p>
       </div>
     </div>
+  );
+}
+
+/** One "from the channel" point with a link to the moment it is made. */
+export function InsightLine({ i, kid }: { i: Insight; kid: boolean }) {
+  const title = VIDEO_BY_ID[i.videoId]?.title ?? channelVideo(i.videoId)?.title ?? 'the video';
+  return (
+    <div className="insight">
+      <span>{kid && i.kid ? i.kid : i.text}</span>{' '}
+      <a className="small" href={youtubeUrl(i.videoId, i.start)} target="_blank" rel="noreferrer" title={title}>
+        Watch at {formatTime(i.start)}
+      </a>
+    </div>
+  );
+}
+
+/** Every channel note for a concept. */
+export function ChannelNotes({ id, kid }: { id: ConceptId; kid: boolean }) {
+  const list = insightsFor(id);
+  if (!list.length) return null;
+  return (
+    <>
+      <h3>From the channel</h3>
+      <div className="muted small" style={{ marginBottom: 6 }}>Points Daniel makes in his videos, in our words. Each link opens the video at that moment.</div>
+      {list.map((i, n) => <InsightLine key={n} i={i} kid={kid} />)}
+    </>
   );
 }
 

@@ -1,4 +1,4 @@
-import { parseJson3, windows, scoreText } from './index-transcripts';
+import { parseJson3, windows, scoreText } from './transcript-lib';
 
 describe('transcript indexer', () => {
   const raw = JSON.stringify({ events: [

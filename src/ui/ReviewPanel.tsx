@@ -1,6 +1,7 @@
 import { HandReview } from '../coach/analyze';
 import { Cards } from './Card';
-import { ConceptPills, VerdictChip } from './common';
+import { ConceptPills, InsightLine, VerdictChip } from './common';
+import { pickInsight } from '../content/insights';
 
 const STREET_LABEL: Record<string, string> = { preflop: 'Before the flop', flop: 'Flop', turn: 'Turn', river: 'River' };
 
@@ -22,7 +23,10 @@ export function ReviewPanel({ review, kid, onClose }: { review: HandReview; kid:
           <span>{review.net >= 0 ? `Won ${review.netBb.toFixed(1)}bb` : `Lost ${(-review.netBb).toFixed(1)}bb`}</span>
         </div>
 
-        {review.decisions.map((d, i) => (
+        {review.decisions.map((d, i) => {
+          const tip = d.verdict === 'great' || d.verdict === 'good' ? undefined
+            : pickInsight(d.concepts, { street: d.street, mode: review.mode }, review.handNumber + i);
+          return (
           <div key={i} className="decision">
             <div className="row">
               <b>{STREET_LABEL[d.street]}</b>
@@ -44,9 +48,11 @@ export function ReviewPanel({ review, kid, onClose }: { review: HandReview; kid:
                 </div>
               </div>
             )}
+            {tip && <div className="from-channel"><span className="muted small">From the channel:</span> <InsightLine i={tip} kid={kid} /></div>}
             {d.concepts.length > 0 && <div className="row small"><span className="muted">Learn more:</span><ConceptPills ids={d.concepts} kid={kid} /></div>}
           </div>
-        ))}
+          );
+        })}
 
         {review.notes.map((n, i) => (
           <div key={i} className="decision">

@@ -41,3 +41,12 @@ out = [{'id': v, 'title': t.strip(), 'seconds': int(float(d)) if d not in ('NA',
 tmpl = open('scripts/videos.template.ts', encoding='utf-8').read()
 open('src/content/videos.ts', 'w', encoding='utf-8').write(tmpl.replace('__VIDEOS__', json.dumps(out, indent=1, ensure_ascii=False)))
 print(f'{len(out)} videos written')
+
+# Every upload, compact, so "also covered here" links into any video on the
+# channel can show the real title: [[id, seconds, title], ...]
+allrows = [l.rstrip('\n').split('\t') for l in open('scripts/channel-videos.tsv', encoding='utf-8') if l.strip()]
+channel = [[v, int(float(d)) if d not in ('NA', '') else 0, t.strip()] for v, d, t in allrows]
+with open('src/content/channel.json', 'w', encoding='utf-8') as fh:
+    json.dump(channel, fh, ensure_ascii=False, separators=(',', ':'))
+    fh.write('\n')
+print(f'channel.json: {len(channel)} uploads')

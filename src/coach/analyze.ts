@@ -45,6 +45,7 @@ export interface DecisionReview {
 
 export interface HandReview {
   handNumber: number;
+  mode: 'cash' | 'tournament';
   heroCards: string[];
   board: string[];
   net: number;
@@ -142,6 +143,7 @@ export function reviewHand(final: HandState, ctx: ReviewContext): HandReview {
   const concepts = Array.from(new Set([...decisions.flatMap((d) => d.concepts), ...notes.flatMap((n) => n.concepts)]));
   return {
     handNumber: final.config.handNumber ?? 0,
+    mode: ctx.tournament ? 'tournament' : 'cash',
     heroCards: final.players[hero].hole.map(cardToString),
     board: final.board.map(cardToString),
     net,

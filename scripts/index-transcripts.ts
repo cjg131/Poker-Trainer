@@ -14,57 +14,23 @@
 import { readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { CONCEPTS } from '../src/content/concepts';
-
-interface Json3 { events?: { tStartMs?: number; segs?: { utf8?: string }[] }[] }
-interface Line { t: number; text: string }
+import { parseJson3, parseTxt, windows, scoreText } from './transcript-lib';
 
 const DIR = 'transcripts';
-const WINDOW = 45;
 const MIN_SCORE = 3;
-
-export function parseJson3(raw: string): Line[] {
-  const j = JSON.parse(raw) as Json3;
-  const out: Line[] = [];
-  for (const e of j.events ?? []) {
-    const text = (e.segs ?? []).map((s) => s.utf8 ?? '').join('').replace(/\s+/g, ' ').trim();
-    if (text) out.push({ t: (e.tStartMs ?? 0) / 1000, text: text.toLowerCase() });
-  }
-  return out;
-}
-
-export function windows(lines: Line[]): { start: number; text: string }[] {
-  if (!lines.length) return [];
-  const end = lines[lines.length - 1].t;
-  const out: { start: number; text: string }[] = [];
-  // Overlapping windows every 15 seconds so a point that straddles a boundary is still caught.
-  for (let s = 0; s <= end; s += 15) {
-    out.push({ start: s, text: lines.filter((l) => l.t >= s && l.t < s + WINDOW).map((l) => l.text).join(' ') });
-  }
-  return out;
-}
-
-export function scoreText(text: string, keywords: string[]): number {
-  let score = 0;
-  for (const k of keywords) {
-    const kw = k.toLowerCase();
-    const re = new RegExp(`\\b${kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'g');
-    const hits = (text.match(re) ?? []).length;
-    score += hits * (kw.includes(' ') || kw.includes('-') ? 2 : 1);
-  }
-  return score;
-}
 
 function main() {
   if (!existsSync(DIR)) {
     console.error('No transcripts/ folder. Run scripts/fetch-transcripts.sh first.');
     process.exit(1);
   }
-  const files = readdirSync(DIR).filter((f) => f.endsWith('.json3'));
+  const files = readdirSync(DIR).filter((f) => !f.startsWith('_') && (f.endsWith('.json3') || f.endsWith('.txt')));
   const byVideo = new Map<string, { start: number; text: string }[]>();
   for (const f of files) {
     const id = f.split('.')[0];
-    if (byVideo.has(id) && !f.includes('.en.')) continue; // prefer the plain English track
-    byVideo.set(id, windows(parseJson3(readFileSync(join(DIR, f), 'utf8'))));
+    if (byVideo.has(id) && !f.endsWith('.txt')) continue; // prefer the compact text file
+    const raw = readFileSync(join(DIR, f), 'utf8');
+    byVideo.set(id, windows(f.endsWith('.txt') ? parseTxt(raw) : parseJson3(raw)));
   }
   const result: Record<string, { videoId: string; start: number }[]> = {};
   for (const c of CONCEPTS) {
@@ -99,4 +65,4 @@ function main() {
   console.log(`Indexed ${byVideo.size} transcripts. ${linked} timestamped links across ${CONCEPTS.length} concepts.`);
 }
 
-if (process.argv[1]?.endsWith('index-transcripts.ts')) main();
+main();

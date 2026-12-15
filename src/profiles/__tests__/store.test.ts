@@ -2,7 +2,7 @@ import { newProfile, levelFor, recordLesson, recordDrill, recordReview, weakConc
 import { HandReview } from '../../coach/analyze';
 
 const review = (verdict: 'good' | 'mistake'): HandReview => ({
-  handNumber: 1, heroCards: ['As', 'Kd'], board: [], net: 0, netBb: 0, score: verdict === 'good' ? 90 : 30,
+  handNumber: 1, mode: 'cash', heroCards: ['As', 'Kd'], board: [], net: 0, netBb: 0, score: verdict === 'good' ? 90 : 30,
   decisions: [{ street: 'preflop', action: 'Folded', verdict, headline: '', detail: '', kidDetail: '', board: [], concepts: ['pot-odds'], position: 'BTN' }],
   villainStory: [], notes: [], concepts: ['pot-odds'],
 });

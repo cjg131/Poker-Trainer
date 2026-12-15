@@ -50,7 +50,7 @@ export const CONCEPTS: Concept[] = [
     kidSummary: 'Some hands beat others. A flush (five of the same suit) beats a straight (five in a row). Pairs are good, three of a kind is better, and the best hand uses any five of your seven cards.',
     keyPoints: ['Best five of seven cards', 'Flush beats straight', 'Full house beats flush', 'Kickers break ties between equal pairs'],
     videos: [{ id: '-cu4kQhARJI', note: 'How to play limit hold\'em, rules and basics' }],
-    keywords: ['flush beats', 'full house', 'hand rankings', 'best five'],
+    keywords: ['flush beats', 'full house', 'hand rankings', 'best five', 'straight flush', 'four of a kind', 'kicker'],
   },
   {
     id: 'position', title: 'Position', level: 1,
@@ -61,7 +61,7 @@ export const CONCEPTS: Concept[] = [
       { id: '1jo17-hzVXM', note: 'How to Win at Poker in 2024, part 1' },
       { id: 'v9m0Mm3cmQ8', note: '6-max theory, part 1' },
     ],
-    keywords: ['position', 'on the button', 'in position', 'out of position', 'cutoff'],
+    keywords: ['in position', 'out of position', 'on the button', 'position', 'the cutoff', 'under the gun', 'acting last', 'last to act'],
   },
   {
     id: 'starting-hands', title: 'Starting hands and opening ranges', level: 1,
@@ -72,7 +72,7 @@ export const CONCEPTS: Concept[] = [
       { id: 'f7rLc7mx000', note: 'Poker ranges explained' },
       { id: 'o3P7GRJgFhU', note: 'How to construct ranges' },
     ],
-    keywords: ['open', 'range', 'starting hand', 'raise first in', 'opening range'],
+    keywords: ['opening range', 'open range', 'starting hand', 'starting hands', 'raise first in', 'open raise', 'open from', 'opening hands', 'fold preflop'],
   },
   {
     id: 'raise-sizing', title: 'How much to raise', level: 2,
@@ -80,7 +80,7 @@ export const CONCEPTS: Concept[] = [
     kidSummary: 'When you raise first, don\'t go crazy. About two or three times the big blind is plenty. Add a little more for each person who just called.',
     keyPoints: ['2 to 2.5x online and in tournaments', 'Add 1 big blind per limper', 'Same size with every hand so you don\'t give it away'],
     videos: [{ id: 'WqRUyYQcc5U', note: 'How much should you raise?' }],
-    keywords: ['how much', 'raise size', 'two and a half', '2.5', 'sizing', 'min raise'],
+    keywords: ['raise size', 'open size', 'two and a half', '2.5x', 'three x', '3x', 'min raise', 'min-raise', 'raise to', 'sizing preflop'],
   },
   {
     id: 'limping', title: 'Limping', level: 2,
@@ -92,7 +92,7 @@ export const CONCEPTS: Concept[] = [
       { id: 'yfXA7IoybXI', note: 'When limping goes wrong' },
       { id: 'UxV1j6cS7NY', note: 'How to limp?' },
     ],
-    keywords: ['limp', 'limping', 'limped'],
+    keywords: ['limp', 'limping', 'limped', 'limper', 'limpers', 'open limp', 'over limp', 'overlimp'],
   },
   {
     id: 'blind-defense', title: 'Defending the big blind', level: 2,
@@ -103,7 +103,7 @@ export const CONCEPTS: Concept[] = [
       { id: 'RYAY0PwO3lo', note: 'Defending your blinds' },
       { id: 'ueqMt7Z4DJQ', note: 'Battling from the big blind' },
     ],
-    keywords: ['big blind', 'defend', 'defending', 'blind defense'],
+    keywords: ['big blind', 'defend', 'defending', 'blind defense', 'from the blinds', 'small blind', 'closing the action'],
   },
   {
     id: 'three-bet', title: '3-betting and the squeeze', level: 3,
@@ -111,7 +111,7 @@ export const CONCEPTS: Concept[] = [
     kidSummary: 'Re-raising (a 3-bet) with your best hands builds a bigger pot. Sometimes you can re-raise with a sneaky hand to make people fold.',
     keyPoints: ['Value: big pairs, AK, AQ', 'Bluffs: suited aces and suited connectors', 'Bigger out of position, about 3x in position'],
     videos: [{ id: 'l-iUwYGTMjE', note: 'The squeeze play' }],
-    keywords: ['three bet', '3-bet', '3 bet', 'squeeze', 're-raise'],
+    keywords: ['three bet', '3-bet', '3 bet', 'three-bet', 'squeeze', 're-raise', 'reraise', 'four bet', '4-bet', 'light three'],
   },
   {
     id: 'pot-odds', title: 'Pot odds', level: 2,
@@ -119,7 +119,7 @@ export const CONCEPTS: Concept[] = [
     kidSummary: 'If the pot is big and calling is cheap, you don\'t need to win very often for calling to be smart. Price small, pot big: call more. Price big, pot small: fold more.',
     keyPoints: ['Needed equity = call / (pot + call)', 'Draws: about 4% per out on the flop with two cards to come, 2% per out with one', 'Implied odds count money you can win later'],
     videos: [{ id: 'Zi-Fy9A6D9Y', note: 'Pot odds, ranges, and bluffing versus short stacks' }],
-    keywords: ['pot odds', 'price', 'getting', 'to one', 'equity'],
+    keywords: ['pot odds', 'the price', 'getting two to one', 'to one', 'equity', 'odds', 'priced in', 'need to win'],
   },
   {
     id: 'ranges', title: 'Thinking in ranges', level: 2,
@@ -130,7 +130,7 @@ export const CONCEPTS: Concept[] = [
       { id: 'o3P7GRJgFhU', note: 'How to construct ranges' },
       { id: 'f7rLc7mx000', note: 'Poker ranges explained' },
     ],
-    keywords: ['range', 'ranges', 'their range', 'my range', 'hand reading'],
+    keywords: ['range', 'ranges', 'their range', 'my range', 'his range', 'hand reading', 'what hands', 'combos', 'combinations'],
   },
   {
     id: 'range-advantage', title: 'Range advantage', level: 3,
@@ -138,7 +138,7 @@ export const CONCEPTS: Concept[] = [
     kidSummary: 'If the cards on the board are better for the kind of hands you started with, you can bet a lot. If they help the other player more, be careful.',
     keyPoints: ['High dry boards favor the raiser', 'Low connected boards favor the caller', 'Range edge means small, frequent bets'],
     videos: [{ id: 'riyI6kKBl4A', note: 'Range advantage bullying' }],
-    keywords: ['range advantage', 'nut advantage', 'bully', 'bullying'],
+    keywords: ['range advantage', 'nut advantage', 'bully', 'bullying', 'board favors', 'my board', 'his board', 'connects with'],
   },
   {
     id: 'continuation-bet', title: 'Continuation bets', level: 2,
@@ -146,7 +146,7 @@ export const CONCEPTS: Concept[] = [
     kidSummary: 'If you raised before the flop, betting again after the flop often wins the pot, especially against just one player.',
     keyPoints: ['Heads-up and dry board: bet small often', 'Multiway: bet much less often', 'Have a plan for the turn'],
     videos: [{ id: 'riyI6kKBl4A', note: 'Range advantage bullying' }],
-    keywords: ['c-bet', 'continuation', 'cbet', 'c bet'],
+    keywords: ['c-bet', 'continuation bet', 'continuation', 'cbet', 'c bet', 'continue betting', 'bet the flop'],
   },
   {
     id: 'bet-sizing', title: 'Bet sizing', level: 3,
@@ -154,7 +154,7 @@ export const CONCEPTS: Concept[] = [
     kidSummary: 'How much you bet matters. Bet bigger when the other player could be chasing a flush or straight, so it costs them to keep going.',
     keyPoints: ['Small with a range edge on dry boards', 'Big on wet boards and polarized rivers', 'Never bet an amount that only better hands call'],
     videos: [{ id: 'jKDbyWw1YKo', note: 'The importance of bet sizing' }],
-    keywords: ['bet sizing', 'sizing', 'size', 'small bet', 'big bet'],
+    keywords: ['bet sizing', 'sizing', 'small bet', 'big bet', 'third pot', 'half pot', 'two thirds', 'pot sized', 'block bet'],
   },
   {
     id: 'value-betting', title: 'Value betting', level: 2,
@@ -166,7 +166,7 @@ export const CONCEPTS: Concept[] = [
       { id: 'cfJgpkzP_J0', note: 'Value bet or check-call?' },
       { id: 'QcXsYWBaEx0', note: 'High Stakes Poker Takes 01, value betting' },
     ],
-    keywords: ['value', 'value bet', 'thin value', 'get paid'],
+    keywords: ['value bet', 'value', 'thin value', 'get paid', 'for value', 'worse hands call', 'bet for value', 'value town'],
   },
   {
     id: 'semi-bluff', title: 'Semi-bluffs and free cards', level: 3,
@@ -177,7 +177,7 @@ export const CONCEPTS: Concept[] = [
       { id: 'g3ns5VQ_XTo', note: 'Aggressive bet or free card?' },
       { id: 'vhZw2CfPLiE', note: 'The semi-bluff' },
     ],
-    keywords: ['semi bluff', 'semi-bluff', 'draw', 'free card', 'outs'],
+    keywords: ['semi bluff', 'semi-bluff', 'flush draw', 'straight draw', 'free card', 'outs', 'combo draw', 'gutshot', 'open ended'],
   },
   {
     id: 'bluffing', title: 'Bluffing and barreling', level: 3,
@@ -188,7 +188,7 @@ export const CONCEPTS: Concept[] = [
       { id: 'DjPSzEfTLMU', note: 'Three barrel bluff' },
       { id: 'Yq3P9V-A3oM', note: 'Huge bluff with complete air' },
     ],
-    keywords: ['bluff', 'bluffing', 'barrel', 'triple barrel', 'air'],
+    keywords: ['bluff', 'bluffing', 'barrel', 'triple barrel', 'double barrel', 'air', 'give up', 'fold equity'],
   },
   {
     id: 'blockers', title: 'Blockers', level: 4,
@@ -199,7 +199,7 @@ export const CONCEPTS: Concept[] = [
       { id: 'SEuVHoiMZAk', note: 'What would you do? And blockers' },
       { id: '83DO-5LwySE', note: 'Reverse blockers' },
     ],
-    keywords: ['blocker', 'blockers', 'block', 'unblock'],
+    keywords: ['blocker', 'blockers', 'block', 'unblock', 'unblocking', 'holding the ace of', 'nut blocker'],
   },
   {
     id: 'overbets', title: 'Overbets', level: 4,
@@ -210,7 +210,7 @@ export const CONCEPTS: Concept[] = [
       { id: 'YtoXXUT8jvc', note: 'The overbet bluff (HSP Takes)' },
       { id: 'i30ju4ml9t0', note: 'The overbet bluff (Old School vs New School)' },
     ],
-    keywords: ['overbet', 'over bet', 'more than the pot'],
+    keywords: ['overbet', 'over bet', 'overbetting', 'more than the pot', 'over the pot', 'two times pot'],
   },
   {
     id: 'balance-vs-exploit', title: 'Balance (GTO) versus exploiting', level: 4,
@@ -222,7 +222,7 @@ export const CONCEPTS: Concept[] = [
       { id: 'ieWstccbjyU', note: 'When not to play GTO' },
       { id: 'iPByaVUKI90', note: 'How to use modern poker theory' },
     ],
-    keywords: ['balance', 'balanced', 'gto', 'solver', 'exploit', 'exploitative'],
+    keywords: ['balance', 'balanced', 'gto', 'solver', 'exploit', 'exploitative', 'exploiting', 'game theory', 'frequencies', 'mixed strategy'],
   },
   {
     id: 'check-raise', title: 'Check-raising', level: 3,
@@ -230,7 +230,7 @@ export const CONCEPTS: Concept[] = [
     kidSummary: 'A sneaky move: check, let them bet, then raise. Use it with strong hands and good draws.',
     keyPoints: ['Strong hands and strong draws', 'Best on boards that favor the caller', 'Don\'t check-raise and give up'],
     videos: [{ id: '08HExqrIYhM', note: 'Is check-raising making a comeback?' }],
-    keywords: ['check raise', 'check-raise', 'check raising'],
+    keywords: ['check raise', 'check-raise', 'check raising', 'check raised', 'checkraise'],
   },
   {
     id: 'big-hands', title: 'Playing big hands', level: 2,
@@ -241,7 +241,7 @@ export const CONCEPTS: Concept[] = [
       { id: 'RkLFZAGO7HA', note: 'How to play top set' },
       { id: 'B8vprusjlGs', note: 'The Johnny Chan play' },
     ],
-    keywords: ['set', 'top set', 'slow play', 'slowplay', 'trap', 'monster'],
+    keywords: ['top set', 'slow play', 'slowplay', 'trap', 'monster', 'the nuts', 'set over set', 'pocket aces', 'aces'],
   },
   {
     id: 'suited-connectors', title: 'Suited connectors', level: 2,
@@ -249,7 +249,7 @@ export const CONCEPTS: Concept[] = [
     kidSummary: 'Cards next to each other with the same suit, like 8 and 7 of hearts, can make straights and flushes. They\'re fun but play them when it\'s cheap.',
     keyPoints: ['Best in position and deep', 'Win big pots, lose small ones', 'Good semi-bluff candidates'],
     videos: [{ id: 'Qs77uLRgisA', note: 'Getting tricky with suited connectors' }],
-    keywords: ['suited connector', 'suited connectors', 'connectors'],
+    keywords: ['suited connector', 'suited connectors', 'connectors', 'suited gapper', 'implied odds', 'eight seven suited', 'seven six suited'],
   },
   {
     id: 'tricky-pairs', title: 'Tricky pairs like jacks', level: 2,
@@ -260,7 +260,7 @@ export const CONCEPTS: Concept[] = [
       { id: 'W1grXsuZEE8', note: 'Do you hate pocket jacks?' },
       { id: 'WlCt0yIDDYU', note: 'Huge pot with pocket jacks' },
     ],
-    keywords: ['jacks', 'pocket jacks', 'overcard'],
+    keywords: ['pocket jacks', 'jacks', 'pocket tens', 'queens', 'overcard', 'overcards', 'middle pair'],
   },
   {
     id: 'short-stack', title: 'Short stacks: push or fold', level: 3,
@@ -268,7 +268,7 @@ export const CONCEPTS: Concept[] = [
     kidSummary: 'With only a few chips, don\'t just call. Go all-in with good hands or fold. Late seats can go all-in with more hands.',
     keyPoints: ['Under 12bb: all-in or fold', 'Shove wider from the button and small blind', 'Calling a shove needs a stronger hand than shoving'],
     videos: [{ id: 'Zi-Fy9A6D9Y', note: 'Pot odds and bluffing versus short stacks' }],
-    keywords: ['short stack', 'shove', 'jam', 'all in', 'push'],
+    keywords: ['short stack', 'shove', 'jam', 'all in', 'push', 'push fold', 'ten big blinds', 'fifteen big blinds', 're-shove', 'reshove'],
   },
   {
     id: 'tournament-stages', title: 'Tournament stages', level: 3,
@@ -281,7 +281,7 @@ export const CONCEPTS: Concept[] = [
       { id: 'qmphcYyq-Wc', note: 'Late stage strategy in the money' },
       { id: 'mle3kxqKYNE', note: 'Tournaments, early stages' },
     ],
-    keywords: ['early stage', 'middle stage', 'late stage', 'antes', 'blinds go up'],
+    keywords: ['early stage', 'middle stage', 'late stage', 'antes', 'blinds go up', 'deep stack', 'level', 'big blind ante', 'final table'],
   },
   {
     id: 'bubble', title: 'Bubble play and pay jumps', level: 3,
@@ -292,7 +292,7 @@ export const CONCEPTS: Concept[] = [
       { id: 'U5bXE0McJh0', note: 'Bubble play' },
       { id: 'h5azci4-TL8', note: 'Poker concepts in action: bubble play and all-ins' },
     ],
-    keywords: ['bubble', 'icm', 'pay jump', 'in the money', 'min cash'],
+    keywords: ['bubble', 'icm', 'pay jump', 'in the money', 'min cash', 'payout', 'ladder'],
   },
   {
     id: 'big-stack', title: 'Playing a big stack', level: 3,
@@ -300,7 +300,7 @@ export const CONCEPTS: Concept[] = [
     kidSummary: 'If you have the most chips, others are scared of you. Use that, but don\'t take silly risks.',
     keyPoints: ['Pressure medium stacks', 'Avoid other big stacks', 'Don\'t spew chips back'],
     videos: [{ id: 'QDCnPzOPW1w', note: 'How to play a big stack' }],
-    keywords: ['big stack', 'chip lead', 'chip leader'],
+    keywords: ['big stack', 'chip lead', 'chip leader', 'cover', 'covering', 'pressure'],
   },
   {
     id: 'mindset', title: 'Bad beats, tilt and bankroll', level: 1,
@@ -312,7 +312,7 @@ export const CONCEPTS: Concept[] = [
       { id: 'Ti82C_D0rZU', note: 'When to quit a poker game' },
       { id: 's74Ad000wn0', note: 'What is a good bankroll?' },
     ],
-    keywords: ['bad beat', 'tilt', 'bankroll', 'quit', 'variance'],
+    keywords: ['bad beat', 'tilt', 'bankroll', 'variance', 'downswing', 'mindset', 'mental', 'emotion', 'results oriented', 'frustrated'],
   },
   {
     id: 'hand-reading-folds', title: 'Big folds and hero calls', level: 4,
@@ -325,7 +325,7 @@ export const CONCEPTS: Concept[] = [
       { id: 'DloHBNtlHDI', note: 'What hand do you beat?' },
       { id: 'Cq10Ob8mz6M', note: 'Great call or great bluff?' },
     ],
-    keywords: ['fold', 'hero call', 'what do you beat', 'laydown', 'what hands'],
+    keywords: ['hero call', 'what do you beat', 'laydown', 'lay down', 'big fold', 'what hands', 'fold here', 'good fold'],
   },
   {
     id: 'heads-up', title: 'Heads-up play', level: 4,
@@ -344,7 +344,7 @@ export const CONCEPTS: Concept[] = [
       { id: 'QTMhuD0XEcY', note: 'Top 5 reasons you\'re losing at poker' },
       { id: 'iItSlwxcHr8', note: 'Big mistake? How to Win at Poker in 2024, part 5' },
     ],
-    keywords: ['mistake', 'leak', 'losing', 'reasons'],
+    keywords: ['mistake', 'mistakes', 'leak', 'leaks', 'losing players', 'amateur', 'recreational', 'biggest error'],
   },
   {
     id: 'calling-down', title: 'Defending against aggression', level: 3,
@@ -352,7 +352,7 @@ export const CONCEPTS: Concept[] = [
     kidSummary: 'If you always fold when someone bets, they\'ll bet every time. Sometimes you have to call.',
     keyPoints: ['Minimum defense = pot / (pot + bet)', 'Call with bluff-catchers', 'Fold more versus players who never bluff'],
     videos: [{ id: '50HAidyrTQ0', note: 'Defense wins championships' }],
-    keywords: ['defend', 'defense', 'call down', 'bluff catcher'],
+    keywords: ['call down', 'calling down', 'bluff catcher', 'bluff catch', 'bluffcatch', 'pay off', 'crying call'],
   },
   {
     id: 'multiway', title: 'Multiway pots', level: 2,
@@ -360,7 +360,7 @@ export const CONCEPTS: Concept[] = [
     kidSummary: 'With lots of players in the hand, someone probably has something. Bluff less.',
     keyPoints: ['Bluff less', 'Top pair is weaker multiway', 'Nut draws gain value'],
     videos: [{ id: 'ZuP8c2eVWs8', note: 'Fighting for pots and taking a stand' }],
-    keywords: ['multiway', 'three way', 'four way', 'multi-way'],
+    keywords: ['multiway', 'multi-way', 'three way', 'four way', 'multiple players', 'several callers'],
   },
   {
     id: 'player-types', title: 'Reading player types', level: 1,
@@ -368,7 +368,7 @@ export const CONCEPTS: Concept[] = [
     kidSummary: 'Some players are scared (they fold a lot), some never fold, some bet like crazy. Figure out which one you\'re playing.',
     keyPoints: ['Tight-passive: respect raises', 'Station: value bet, never bluff', 'Maniac: call down, let them bluff'],
     videos: [{ id: 'gXRQqpSID-Y', note: 'Bluffing to victory, Old School vs New School' }],
-    keywords: ['tight', 'loose', 'aggressive', 'calling station', 'maniac', 'nit'],
+    keywords: ['tight', 'loose', 'aggressive', 'calling station', 'maniac', 'nit', 'fish', 'recreational', 'reg', 'passive'],
   },
 ];
 
