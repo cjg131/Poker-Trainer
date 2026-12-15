@@ -39,10 +39,14 @@ while IFS=$'\t' read -r id _secs _title; do
   if grep -qx -- "$id" transcripts/_none.txt; then none=$((none + 1)); continue; fi
   if [ -z "${RETRY_AGEGATE:-}" ] && grep -qx -- "$id" transcripts/_agegate.txt 2>/dev/null; then continue; fi
   url="https://www.youtube.com/watch?v=$id"
+  # COOKIES_FROM=chrome (or safari) signs requests in as your browser's YouTube account,
+  # which is what age-gated videos need. The cookies are read locally and never stored here.
+  cookie_args=()
+  [ -n "${COOKIES_FROM:-}" ] && cookie_args=(--cookies-from-browser "$COOKIES_FROM")
   # Manual English captions first, then YouTube's auto captions.
   for langs in "en" "en-orig,en-US,en.*"; do
     yt-dlp --skip-download --write-subs --write-auto-subs --sub-langs "$langs" --sub-format json3 \
-      --sleep-requests 1 -o "transcripts/$id.%(ext)s" -- "$url" >/dev/null 2>"$err" || true
+      --sleep-requests 1 ${cookie_args[@]+"${cookie_args[@]}"} -o "transcripts/$id.%(ext)s" -- "$url" >/dev/null 2>"$err" || true
     f=$(ls transcripts/"$id".*json3 2>/dev/null | head -1)
     [ -n "$f" ] && break
   done
