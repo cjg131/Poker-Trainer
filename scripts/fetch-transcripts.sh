@@ -43,6 +43,8 @@ while IFS=$'\t' read -r id _secs _title; do
   # which is what age-gated videos need. The cookies are read locally and never stored here.
   cookie_args=()
   [ -n "${COOKIES_FROM:-}" ] && cookie_args=(--cookies-from-browser "$COOKIES_FROM")
+  # Or COOKIES_FILE=path/to/cookies.txt exported from a browser extension (keep it out of git).
+  [ -n "${COOKIES_FILE:-}" ] && cookie_args=(--cookies "$COOKIES_FILE")
   # Manual English captions first, then YouTube's auto captions.
   for langs in "en" "en-orig,en-US,en.*"; do
     yt-dlp --skip-download --write-subs --write-auto-subs --sub-langs "$langs" --sub-format json3 \

@@ -5,3 +5,6 @@ dist
 .env*
 transcripts/
 dist-single
+
+# YouTube sign-in cookies for age-gated captions (never commit)
+*cookies*.txt
