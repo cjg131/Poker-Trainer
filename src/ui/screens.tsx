@@ -9,6 +9,7 @@ import { makeRng, randomSeed } from '../engine/rng';
 import {
   AppData, Profile, Track, TRACKS, newProfile, recordLesson, recordDrill, weakConcepts, accuracy, levelFor,
   conceptsForTrack, exportData, importData,
+  TableGame, TABLE_GAMES,
 } from '../profiles/store';
 import { PCard, Cards, isCardString } from './Card';
 import { Avatar, XpBar, ConceptModal, VideoLinks, Stars, VerdictChip } from './common';
@@ -176,6 +177,12 @@ export function SettingsScreen({ p, onChange, back }: { p: Profile; onChange: (p
           <select value={s.seats} onChange={(e) => set({ seats: Number(e.target.value) as 2 | 6 | 9 })}>
             <option value={2}>Heads-up (2)</option><option value={6}>6-max</option><option value={9}>Full ring (9)</option>
           </select>
+        </label>
+        <label className="field">Game
+          <select value={s.game ?? 'nlhe'} onChange={(e) => set({ game: e.target.value as TableGame })}>
+            {TABLE_GAMES.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}
+          </select>
+          {(s.game ?? 'nlhe') === 'limit-holdem' && <span className="muted small">Fixed bets: one big blind before the flop and on the flop, two on the turn and river, four bets a street at most.</span>}
         </label>
         <label className="field">Start in
           <select value={s.mode} onChange={(e) => set({ mode: e.target.value as 'cash' | 'tournament' })} disabled={!s.allowTournament}>

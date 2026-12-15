@@ -30,7 +30,16 @@ export interface ProfileSettings {
   allowTournament: boolean;
   /** Pause after each hand to show the coach. */
   autoReview: boolean;
+  /** Which game the table deals. Older saved profiles have none: treat as no-limit. */
+  game?: TableGame;
 }
+
+/** Games the table can deal today. */
+export type TableGame = 'nlhe' | 'limit-holdem';
+export const TABLE_GAMES: { id: TableGame; label: string }[] = [
+  { id: 'nlhe', label: "No-limit hold'em" },
+  { id: 'limit-holdem', label: "Limit hold'em" },
+];
 
 export interface SessionLog {
   date: string;
@@ -101,6 +110,7 @@ export function newProfile(name: string, track: Track, index: number): Profile {
       maxSlider: 100,
       allowTournament: true,
       autoReview: true,
+      game: 'nlhe',
     },
     stats: {
       handsPlayed: 0,

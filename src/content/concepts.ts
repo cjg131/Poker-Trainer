@@ -20,7 +20,8 @@ export type ConceptId =
   | 'semi-bluff' | 'bluffing' | 'blockers' | 'overbets' | 'balance-vs-exploit' | 'check-raise'
   | 'big-hands' | 'suited-connectors' | 'tricky-pairs' | 'short-stack' | 'tournament-stages'
   | 'bubble' | 'big-stack' | 'mindset' | 'hand-reading-folds' | 'heads-up' | 'common-mistakes'
-  | 'calling-down' | 'continuation-bet' | 'multiway' | 'player-types';
+  | 'calling-down' | 'continuation-bet' | 'multiway' | 'player-types'
+  | 'limit-basics' | 'limit-three-bet' | 'limit-aggression' | 'limit-river-calls';
 
 export interface VideoRef {
   id: string;
@@ -41,6 +42,8 @@ export interface Concept {
   videos: VideoRef[];
   /** Words the transcript indexer searches for. */
   keywords: string[];
+  /** Set for concepts that belong to one game only. Unset means it applies to hold'em in general. */
+  game?: 'limit-holdem' | 'plo';
 }
 
 export const CONCEPTS: Concept[] = [
@@ -369,6 +372,39 @@ export const CONCEPTS: Concept[] = [
     keyPoints: ['Tight-passive: respect raises', 'Station: value bet, never bluff', 'Maniac: call down, let them bluff'],
     videos: [{ id: 'gXRQqpSID-Y', note: 'Bluffing to victory, Old School vs New School' }],
     keywords: ['tight', 'loose', 'aggressive', 'calling station', 'maniac', 'nit', 'fish', 'recreational', 'reg', 'passive'],
+  },
+  // ---------------------------------------------------------------- limit hold'em
+  {
+    id: 'limit-basics', title: "How limit hold'em works", level: 1, game: 'limit-holdem',
+    summary: "Same cards and same hand rankings as no-limit, but every bet is a fixed size. Before the flop and on the flop you bet or raise one small bet (the big blind); on the turn and river it doubles to one big bet. Each street allows a bet and three raises, then it is capped. Nobody can move all in to push you off a hand, so the game is about winning many small edges, not one big bluff.",
+    kidSummary: 'Limit is hold\'em where every bet is the same size. Early bets are small and the last two rounds are double. Nobody can go all-in to scare you, so you win by betting your good hands over and over.',
+    keyPoints: ['Small bet before the flop and on the flop, big bet on the turn and river', 'A bet and three raises per street, then capped', 'You cannot be bluffed off a hand by a giant bet', 'Value bet more, bluff less'],
+    videos: [{ id: '-cu4kQhARJI', note: "How to play limit hold'em" }],
+    keywords: ['limit hold', 'limit holdem', 'small bet', 'big bet', 'capped', 'cap'],
+  },
+  {
+    id: 'limit-three-bet', title: 'Three-bet or fold', level: 2, game: 'limit-holdem',
+    summary: "Facing a raise in limit, if the hand is worth playing it is usually worth a re-raise. Re-raising takes control, thins the field so hands like AJ play heads up in position, and costs only one more small bet. The main exception is the big blind against a button raise, where calling is fine. Small pairs follow the same rule: re-raise or fold, because calling invites a three- or four-way pot, the worst spot for a small pair.",
+    kidSummary: 'In limit, if someone raises and you want to play, raise again. Just calling lets more players in, and that is bad for most hands.',
+    keyPoints: ['Playing a hand against a raise? Re-raise it', 'Exception: big blind against a button raise', 'Small pairs: re-raise or fold, never just call', 'Small pairs like heads up or five-plus players, not three or four'],
+    videos: [{ id: '-cu4kQhARJI', note: 'Three-betting in limit hold\'em' }],
+    keywords: ['three bet', '3-bet', 're-raise', 'small pairs', 'take control'],
+  },
+  {
+    id: 'limit-aggression', title: 'Pound it: pairs and draws', level: 2, game: 'limit-holdem',
+    summary: "In limit, any pair is a hand to play fast. With top pair on a wet board you can raise, re-raise and even cap, because the worst case costs one more bet and the opponent's range is full of draws and weaker pairs. Draws, even gutshots, are good check-raises too: you were calling anyway, and the raise can win the pot outright. On the turn and river, do not wait for the nuts to raise; bottom two pair and even one pair can raise for value against players who bet a lot.",
+    kidSummary: 'In limit, if you make a pair, bet and raise with it. Draws can raise too. It only costs one more bet, so be the one pushing.',
+    keyPoints: ['A pair is a hand worth raising with', 'Check-raise draws, even gutshots, sometimes', 'Raise the turn without the nuts', 'Being the aggressor wins the small pots that add up'],
+    videos: [{ id: '-cu4kQhARJI', note: 'Playing pairs and draws in limit' }],
+    keywords: ['aggressive', 'pound it', 'check raise', 'raise the turn', 'draws'],
+  },
+  {
+    id: 'limit-river-calls', title: "Don't get bluffed on the river", level: 2, game: 'limit-holdem',
+    summary: "By the river in limit the pot is often eight to ten big bets or more, so a call can be getting 8 or 10 to 1. You only need the bettor to bluff about one time in ten for the call to pay. With any real hand, top pair, middle pair, sometimes ace high, call unless you have a strong reason not to. A wrong fold gives up the whole pot; a wrong call costs one bet.",
+    kidSummary: 'At the end of a limit hand the pot is big and the last bet is small. If you have any pair, call. Folding the winner costs a lot more than calling and losing.',
+    keyPoints: ['Count the pot: river calls often get 8 to 1 or better', 'Call with any hand that beats a bluff', 'A bad fold costs the pot, a bad call costs one bet', 'Value bet thin: ace high can bet three streets'],
+    videos: [{ id: '-cu4kQhARJI', note: 'River decisions in limit' }],
+    keywords: ['river', 'call', 'ten to one', 'bluffed', 'pay off', 'thin value'],
   },
 ];
 

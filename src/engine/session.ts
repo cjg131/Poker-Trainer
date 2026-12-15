@@ -1,4 +1,4 @@
-import { HandState, startHand, applyAction, PlayerAction, legalActions } from './holdem';
+import { HandState, startHand, applyAction, PlayerAction, legalActions, BettingStructure } from './holdem';
 import { Rng, makeRng, randomSeed } from './rng';
 
 /**
@@ -57,6 +57,8 @@ export interface SessionConfig {
   startingChips?: number;
   handsPerLevel?: number;
   seed?: number;
+  /** No-limit (default) or limit. Limit games play without antes. */
+  structure?: BettingStructure;
 }
 
 export interface SessionState {
@@ -146,6 +148,7 @@ export function nextHand(prev: SessionState, seed: number = randomSeed()): Sessi
     s.level = Math.floor((s.handNumber - 1) / (s.config.handsPerLevel ?? 10));
   }
   const tBlinds = currentBlinds(s);
+  const limit = s.config.structure === 'limit';
   const handSeats = live;
   const buttonIdx = handSeats.indexOf(s.button);
   s.handSeats = handSeats;
@@ -154,10 +157,11 @@ export function nextHand(prev: SessionState, seed: number = randomSeed()): Sessi
     button: buttonIdx,
     sb: tBlinds.sb,
     bb: tBlinds.bb,
-    ante: tBlinds.ante,
-    anteType: tBlinds.ante > 0 ? 'bb' : 'none',
+    ante: limit ? 0 : tBlinds.ante,
+    anteType: !limit && tBlinds.ante > 0 ? 'bb' : 'none',
     seed,
     handNumber: s.handNumber,
+    structure: s.config.structure ?? 'no-limit',
   });
   return s;
 }

@@ -5,9 +5,9 @@ import { makeRng } from '../../engine/rng';
 import { legalActions } from '../../engine/holdem';
 
 /** Everyone is a bot here, including seat 0, so we can measure styles. */
-function simulate(mode: 'cash' | 'tournament', lineup: BotConfig[], hands: number, seed = 1) {
+function simulate(mode: 'cash' | 'tournament', lineup: BotConfig[], hands: number, seed = 1, structure: 'no-limit' | 'limit' = 'no-limit') {
   const rng = makeRng(seed);
-  let s: SessionState = createSession({ mode, seats: lineup.length, heroName: 'B0', botNames: lineup.map((_, i) => `B${i}`), seed, handsPerLevel: 8 });
+  let s: SessionState = createSession({ mode, seats: lineup.length, heroName: 'B0', botNames: lineup.map((_, i) => `B${i}`), seed, handsPerLevel: 8, structure });
   const vpip = lineup.map(() => 0);
   const dealt = lineup.map(() => 0);
   const net = lineup.map(() => 0);
@@ -40,6 +40,13 @@ describe('bots', () => {
   it('play complete cash hands without errors', () => {
     const r = simulate('cash', lineupForSlider(20, 6, makeRng(3)), 150);
     expect(r.played).toBe(150);
+  });
+
+  it('play complete limit hands, every bet a fixed size', () => {
+    const r = simulate('cash', lineupForSlider(50, 6, makeRng(9)), 150, 9, 'limit');
+    expect(r.played).toBe(150);
+    // Chips are conserved across the table.
+    expect(r.net.reduce((a, b) => a + b, 0)).toBe(0);
   });
 
   it('finish a tournament with one winner', () => {

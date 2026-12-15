@@ -27,7 +27,7 @@ const q = (question: string, options: string[], answer: number, explain: string,
 const read = (text: string, kidText?: string, cards?: string[]): LessonStep => ({ kind: 'read', text, kidText, cards });
 const video = (conceptId: ConceptId): LessonStep => ({ kind: 'video', conceptId });
 
-export const UNITS = ['Basics', 'Before the flop', 'After the flop', 'Tournaments', 'Advanced', 'Mindset'];
+export const UNITS = ['Basics', 'Before the flop', 'After the flop', 'Tournaments', 'Advanced', 'Mindset', "Limit hold'em"];
 
 export const LESSONS: Lesson[] = [
   // ---------- Basics ----------
@@ -297,6 +297,49 @@ export const LESSONS: Lesson[] = [
         'Sometimes you make the best play and still lose. That\'s okay! If you\'re mad, take a break. Good choices win over time.'),
       video('mindset'),
       q('You go all-in with AA against KK and lose. Was it a mistake?', ['Yes', 'No'], 1, 'AA is about an 82% favorite. Great decision, unlucky result.'),
+    ],
+  },
+  // ---------- Limit hold'em ----------
+  {
+    id: 'limit-how-it-works', unit: "Limit hold'em", title: 'Fixed bets', minTrack: 'kid', concept: 'limit-basics',
+    steps: [
+      read("Limit hold'em uses the same cards and hand rankings as no-limit. The difference is the betting: every bet and raise is a fixed size. With blinds of 1 and 2, bets before the flop and on the flop are 2, and on the turn and river they are 4. Each street allows one bet and three raises, then it is capped.",
+        'Limit is the same game with one change: every bet is the same size. Small bets at the start, double-size bets on the turn and river. Nobody can go all-in to scare you.'),
+      video('limit-basics'),
+      q('Blinds are 1 and 2. How much is a bet on the turn?', ['2', '4', '6', 'Any amount'], 1, 'Turn and river bets are the big bet, twice the big blind.'),
+      q('Someone bets, another player raises, a third re-raises. How many more raises are allowed this street (three or more players)?', ['None', 'One', 'Two', 'Unlimited'], 1, 'A bet and three raises is the cap. Bet, raise, re-raise leaves one more raise.'),
+      q('In limit, compared with no-limit, you should generally:', ['Bluff more', 'Value bet more and bluff less', 'Fold more on the river'], 1, 'Opponents always get a good price to call, so bet your made hands more and bluff less.', { kidQuestion: 'In limit, what should you do more of?' }),
+    ],
+  },
+  {
+    id: 'limit-three-bet-or-fold', unit: "Limit hold'em", title: 'Three-bet or fold', minTrack: 'kid', concept: 'limit-three-bet',
+    steps: [
+      read('When someone raises in front of you and your hand is good enough to play, re-raise. It thins the field so you play heads up, often with position, and it only costs one more small bet. The big blind against a button raise can just call. Small pairs follow the same rule: re-raise or fold.',
+        'If someone raises and you like your hand, raise again. Do not just call. It keeps the other players out so you can play one on one.'),
+      video('limit-three-bet'),
+      q('Cutoff raises. You are on the button with 2-2. Which is usually worst?', ['Re-raise', 'Call', 'Fold'], 1, 'Calling invites the blinds in, and a small pair hates three- or four-way pots. Re-raise to play heads up, or fold against a very tight raiser.', { cards: ['2h', '2c'] }),
+      q('Small pairs do best against how many opponents?', ['Exactly two or three', 'One, or five or more', 'It does not matter'], 1, 'Heads up the pair is often ahead; against five or more the pot pays you when you flop a set.'),
+      q('You have AJ. A player raises in front of you. In limit you should usually:', ['Call and see a flop', 'Re-raise and take control', 'Fold'], 1, 'AJ plays much better heads up in position, so re-raise.', { cards: ['Ah', 'Jd'] }),
+    ],
+  },
+  {
+    id: 'limit-pound-it', unit: "Limit hold'em", title: 'Pound your pairs and draws', minTrack: 'teen', concept: 'limit-aggression',
+    steps: [
+      read('In limit a pair is a hand to raise with. Being check-raised with top pair is not a disaster: it is one more bet, and most of the time you are against draws and worse pairs. Draws can be raised too, even gutshots, because you were calling anyway and the raise sometimes wins right away. On the turn and river, raise with two pair or even one pair against aggressive players; do not wait for the nuts.'),
+      video('limit-aggression'),
+      q('You have AQ on Q-10-6 with two hearts. The opponent check-raises. In limit you usually:', ['Fold, he has two pair', 'Call and fold the turn', 'Re-raise: it is one more bet and you are usually ahead'], 2, 'His range is full of draws and weaker queens. Re-raising costs one small bet.', { cards: ['As', 'Qd'], board: ['Qh', 'Th', '6c'] }),
+      q('Why is check-raising a gutshot reasonable in limit?', ['It is never reasonable', 'You were calling anyway, and the raise can win the pot right now', 'Gutshots are always the best hand'], 1, 'One more bet buys fold equity and builds the pot for when you hit.'),
+    ],
+  },
+  {
+    id: 'limit-river', unit: "Limit hold'em", title: 'The river call', minTrack: 'kid', concept: 'limit-river-calls',
+    steps: [
+      read('By the river the pot is often eight to ten big bets. A call might be getting 10 to 1, so the bettor only needs to bluff one time in ten for your call to win. With any hand that beats a bluff, call. Folding the winner costs the whole pot; calling and losing costs one bet.',
+        'At the end of a limit hand the pot is big and the last bet is small. If you have a pair, call. Being wrong costs you one bet. Folding the winner costs the whole pot.'),
+      video('limit-river-calls'),
+      q('The pot is 40 and the river bet is 4. What are your pot odds?', ['4 to 1', '10 to 1', '11 to 1', '40 to 1'], 2, 'You call 4 to win 44 (the pot plus the bet): 11 to 1. You need to win about 1 time in 12.'),
+      q('You have middle pair on the river in a big pot. The opponent bets. Without a strong read you should usually:', ['Call', 'Fold'], 0, 'With the price you are getting, a few bluffs are enough to make the call pay.'),
+      q('In a re-raised pot, can ace high be worth a value bet on the river?', ['Never', 'Yes, worse aces often call'], 1, 'The other player knows you re-raise missed hands, so he pays off with worse aces.'),
     ],
   },
 ];

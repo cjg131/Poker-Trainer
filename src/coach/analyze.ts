@@ -2,7 +2,7 @@ import { BotStyle, STYLES } from '../bots/styles';
 import { cardToString, handClass } from '../engine/cards';
 import { equityVsRanges } from '../engine/equity';
 import { analyzeHand, boardTexture } from '../engine/features';
-import { HandState, startHand, applyAction, PlayerAction, potSize, legalActions } from '../engine/holdem';
+import { HandState, startHand, applyAction, PlayerAction, potSize, legalActions, isLimit } from '../engine/holdem';
 import { estimateRange } from '../engine/rangeModel';
 import {
   openRange, threeBetRange, callOpenRange, vs3BetRange, shoveRange, recommendedOpenBb, handPercentile, rangePercent,
@@ -79,7 +79,10 @@ function describeAction(s: HandState, a: PlayerAction): string {
     case 'check': return 'Checked';
     case 'call': return `Called ${toBb(legalActions(s)!.callAmount)}`;
     case 'bet': return `Bet ${toBb(a.to ?? 0)}`;
-    case 'raise': return a.to === legalActions(s)!.maxTo ? `Raised all-in (${toBb(a.to ?? 0)})` : `Raised to ${toBb(a.to ?? 0)}`;
+    case 'raise': {
+      const p = s.players[legalActions(s)!.player];
+      return a.to === p.committed + p.stack ? `Raised all-in (${toBb(a.to ?? 0)})` : `Raised to ${toBb(a.to ?? 0)}`;
+    }
   }
 }
 
@@ -178,7 +181,7 @@ function reviewPreflop(s: HandState, hero: number, action: PlayerAction, sit: Si
   const spot = sit.preflop;
   const b = base(s, sit, action);
   const legal = legalActions(s)!;
-  const isAllInAction = action.type !== 'fold' && action.type !== 'check' && (action.type === 'call' ? legal.callAmount >= me.stack : action.to === legal.maxTo);
+  const isAllInAction = action.type !== 'fold' && action.type !== 'check' && (action.type === 'call' ? legal.callAmount >= me.stack : action.to === me.committed + me.stack);
   const pctile = handPercentile(cls);
 
   // Facing an all-in or a commit-sized bet: equity versus the price.
@@ -209,8 +212,8 @@ function reviewPreflop(s: HandState, hero: number, action: PlayerAction, sit: Si
     };
   }
 
-  // Short stack: push or fold.
-  if ((spot.kind === 'unopened' || spot.kind === 'limped') && sit.effectiveBb <= 12 && ctx.tournament) {
+  // Short stack: push or fold (no-limit only; in limit you cannot move in).
+  if (!isLimit(s) && (spot.kind === 'unopened' || spot.kind === 'limped') && sit.effectiveBb <= 12 && ctx.tournament) {
     const range = shoveRange(sit.behind, sit.effectiveBb);
     const shouldShove = range.has(cls);
     const concepts: ConceptId[] = ['short-stack'];
@@ -257,12 +260,12 @@ function reviewPreflop(s: HandState, hero: number, action: PlayerAction, sit: Si
       let detail = inRange
         ? `${cls} is a standard raise from ${sit.position}.`
         : `${cls} is outside a standard ${sit.position} opening range (about the top ${Math.round(width)}% of hands). ${close ? 'It\'s close, a loose but defensible open.' : 'From this seat it loses money over time.'}`;
-      if (!isAllInAction && (sizeBb > rec * 1.6 || sizeBb < rec * 0.75)) {
+      if (!isLimit(s) && !isAllInAction && (sizeBb > rec * 1.6 || sizeBb < rec * 0.75)) {
         concepts.push('raise-sizing');
         if (verdict === 'good') verdict = 'okay';
         detail += ` Size: you made it ${sizeBb.toFixed(1)}bb; about ${rec}bb is standard here${limpers ? ` (with ${limpers} limper${limpers > 1 ? 's' : ''})` : ''}.`;
       }
-      if (isAllInAction && sit.effectiveBb > 20) {
+      if (!isLimit(s) && isAllInAction && sit.effectiveBb > 20) {
         verdict = inRange && pctile < 3 ? 'okay' : 'mistake';
         concepts.push('raise-sizing');
         detail = `Shoving ${sit.effectiveBb.toFixed(0)} big blinds risks a lot to win the blinds. Only better hands call. A normal raise to about ${rec}bb does the same job cheaper.`;
@@ -471,7 +474,7 @@ function reviewPostflop(s: HandState, hero: number, action: PlayerAction, sit: S
       return {
         ...b, verdict: 'mistake', equity: eq, concepts: ['value-betting'],
         headline: 'Missed value on the river',
-        detail: `You had ${handText}, ${eqText}. Plenty of worse hands call a bet here. Checking gives up the money they'd pay you.` + (vsStation ? ' Against a calling station, bet even bigger.' : ''),
+        detail: `You had ${handText}, ${eqText}. Plenty of worse hands call a bet here. Checking gives up the money they'd pay you.` + (vsStation && !isLimit(s) ? ' Against a calling station, bet even bigger.' : ''),
         kidDetail: 'You had the best hand! Betting lets the other player pay you more.',
         better: 'Bet for value',
       };
@@ -482,16 +485,16 @@ function reviewPostflop(s: HandState, hero: number, action: PlayerAction, sit: S
         headline: 'Bet your strong hand',
         detail: `With ${handText} (${eqText}) betting builds the pot and charges draws${tex.wetness !== 'dry' ? ' on this ' + tex.label.toLowerCase() + ' board' : ''}.`,
         kidDetail: 'You have a strong hand. Betting makes the pot bigger for you.',
-        better: `Bet about ${tex.wetness === 'wet' ? '75' : '50'}% of the pot`,
+        better: isLimit(s) ? 'Bet' : `Bet about ${tex.wetness === 'wet' ? '75' : '50'}% of the pot`,
       };
     }
     if (sit.hasInitiative && !multiway && tex.wetness === 'dry' && s.street === 'flop' && eq < 0.68) {
       return {
         ...b, verdict: 'okay', equity: eq, concepts: ['continuation-bet', 'range-advantage'],
         headline: 'Continuation-bet spot',
-        detail: `You raised preflop and the ${tex.label.toLowerCase()} flop favors your range. A small bet (about a third of the pot) wins often here, even when you missed.`,
+        detail: isLimit(s) ? `You raised preflop and the ${tex.label.toLowerCase()} flop favors your range. In limit a flop bet is cheap and wins the pot often enough on its own, even when you missed.` : `You raised preflop and the ${tex.label.toLowerCase()} flop favors your range. A small bet (about a third of the pot) wins often here, even when you missed.`,
         kidDetail: 'You raised before the flop, so a small bet here often makes them fold.',
-        better: 'Bet about 33% of the pot',
+        better: isLimit(s) ? 'Bet' : 'Bet about 33% of the pot',
       };
     }
     return {
@@ -512,12 +515,12 @@ function reviewPostflop(s: HandState, hero: number, action: PlayerAction, sit: S
   if (eq >= 0.6) {
     verdict = 'good'; headline = 'Value bet'; concepts.push('value-betting');
     detail = `With ${handText} (${eqText}) betting gets value from worse hands.`;
-    if (tex.wetness === 'wet' && sizeFrac < 0.4 && s.street !== 'river') {
+    if (!isLimit(s) && tex.wetness === 'wet' && sizeFrac < 0.4 && s.street !== 'river') {
       verdict = 'okay'; concepts.push('bet-sizing'); better = 'Bet bigger, about 70% of the pot';
       detail += ' On a wet board, bet bigger so draws pay a real price.';
     }
-    if (vsStation) detail += ' Against a calling station, size up: they call anyway.';
-    if (eq > 0.85 && s.street === 'river' && sizeFrac < 0.5) {
+    if (vsStation) detail += isLimit(s) ? ' Against a calling station, keep betting every street: they call anyway.' : ' Against a calling station, size up: they call anyway.';
+    if (!isLimit(s) && eq > 0.85 && s.street === 'river' && sizeFrac < 0.5) {
       verdict = 'okay'; concepts.push('overbets', 'bet-sizing'); better = 'Bet bigger';
       detail += ' With a near-nut hand on the river, a bigger bet (even an overbet) gets more.';
     }

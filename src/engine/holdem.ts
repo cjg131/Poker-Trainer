@@ -95,7 +95,26 @@ export interface HandConfig {
   handNumber?: number;
   /** Optional fixed deck order for tests and drills: hole cards dealt first in seat order starting left of the button, then the board. */
   presetDeck?: Card[];
+  /**
+   * Betting structure. 'no-limit' (default): any size from the minimum raise up
+   * to all in. 'limit': fixed sizes, one small bet (the big blind) before the
+   * flop and on the flop, one big bet (two big blinds) on the turn and river,
+   * capped at a bet and three raises per street unless the hand is heads up.
+   */
+  structure?: BettingStructure;
 }
+
+export type BettingStructure = 'no-limit' | 'limit';
+
+/** Bets and raises allowed per street in limit games (bet, raise, re-raise, cap). */
+export const LIMIT_CAP = 4;
+
+/** Fixed bet size for the current street in a limit game. */
+export function limitUnit(s: Pick<HandState, 'config' | 'street'>): number {
+  return s.street === 'preflop' || s.street === 'flop' ? s.config.bb : s.config.bb * 2;
+}
+
+export const isLimit = (s: Pick<HandState, 'config'>): boolean => s.config.structure === 'limit';
 
 export interface HandState {
   config: HandConfig;
@@ -114,6 +133,8 @@ export interface HandState {
   lastAggressor: number | null;
   /** Who made the last bet or raise on each street, for continuation-bet logic. */
   aggressorByStreet: Partial<Record<Street, number>>;
+  /** Full bets and raises made this street (the big blind counts as the first one before the flop). Used for the limit cap. */
+  betsThisStreet: number;
   history: HistoryEntry[];
   complete: boolean;
   result: HandResult | null;
@@ -138,6 +159,7 @@ const clone = (s: HandState): HandState => ({
   board: s.board.slice(),
   history: s.history.slice(),
   aggressorByStreet: { ...s.aggressorByStreet },
+  betsThisStreet: s.betsThisStreet ?? 0,
 });
 
 export const potSize = (s: HandState): number => s.players.reduce((a, p) => a + p.totalCommitted, 0);
@@ -234,6 +256,7 @@ export function startHand(config: HandConfig): HandState {
     minRaise: config.bb,
     lastAggressor: null,
     aggressorByStreet: {},
+    betsThisStreet: 1,
     history: [],
     complete: false,
     result: null,
@@ -306,8 +329,14 @@ export function legalActions(s: HandState): LegalActions | null {
   const maxTo = Math.min(p.committed + p.stack, Math.max(maxOpp, s.currentBet));
   const anyoneCanRespond = others.some((q) => !q.allIn);
   const raiseBlocked = toCall > 0 && p.actedSinceFullRaise;
-  const minTo = Math.min(s.currentBet + Math.max(s.minRaise, s.config.bb), maxTo);
-  const canAggress = !raiseBlocked && maxTo > s.currentBet && p.stack > toCall && (anyoneCanRespond || maxOpp > s.currentBet);
+  let minTo = Math.min(s.currentBet + Math.max(s.minRaise, s.config.bb), maxTo);
+  let capped = false;
+  if (isLimit(s)) {
+    // Fixed size: the only legal bet or raise is one unit more (or all in for less).
+    minTo = Math.min(s.currentBet + limitUnit(s), p.committed + p.stack);
+    capped = s.players.length > 2 && s.betsThisStreet >= LIMIT_CAP;
+  }
+  const canAggress = !raiseBlocked && !capped && maxTo > s.currentBet && p.stack > toCall && (anyoneCanRespond || maxOpp > s.currentBet);
   return {
     player: i,
     canFold: toCall > 0,
@@ -317,7 +346,7 @@ export function legalActions(s: HandState): LegalActions | null {
     canBet: canAggress && s.currentBet === 0,
     canRaise: canAggress && s.currentBet > 0,
     minTo,
-    maxTo,
+    maxTo: isLimit(s) ? minTo : maxTo,
     pot: potSize(s),
   };
 }
@@ -361,8 +390,11 @@ export function applyAction(prev: HandState, action: PlayerAction): HandState {
       if (to <= s.currentBet) throw new IllegalActionError('Raise must be more than the current bet');
       const increment = to - s.currentBet;
       const a = put(s, i, to - p.committed);
-      if (increment >= s.minRaise) {
-        s.minRaise = increment;
+      // In limit, an all-in raise of at least half a bet counts as a full raise (the usual house rule).
+      const full = isLimit(s) ? increment * 2 >= limitUnit(s) : increment >= s.minRaise;
+      if (full) s.betsThisStreet = (s.betsThisStreet ?? 0) + 1;
+      if (full) {
+        s.minRaise = isLimit(s) ? limitUnit(s) : increment;
         s.players.forEach((q, j) => {
           if (j !== i && !q.folded && !q.allIn) {
             q.needsToAct = true;
@@ -422,7 +454,8 @@ function advanceStreet(s: HandState) {
     p.actedSinceFullRaise = false;
   });
   s.currentBet = 0;
-  s.minRaise = s.config.bb;
+  s.minRaise = isLimit(s) ? limitUnit(s) : s.config.bb;
+  s.betsThisStreet = 0;
   s.toAct = findActor(s, nextIndex(s, s.button), true);
   if (s.toAct === null) finishStreet(s);
 }

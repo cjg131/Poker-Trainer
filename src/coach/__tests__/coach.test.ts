@@ -102,3 +102,18 @@ describe('whole-hand review', () => {
     expect(r.villainStory.length).toBeGreaterThan(0);
   });
 });
+
+describe('limit coaching', () => {
+  it('never talks bet sizing or shoves in a limit hand', () => {
+    const holes = H.slice(); holes[0] = 'AsKs';
+    let s = table(holes, 'Ks7d2c9h3s', 0, { structure: 'limit' });
+    while (!s.complete) {
+      const p = s.players[s.toAct!];
+      s = applyAction(s, s.currentBet > p.committed ? { type: 'call' } : p.isHero ? { type: 'bet', to: s.currentBet + (s.street === 'turn' || s.street === 'river' ? 4 : 2) } : { type: 'check' });
+    }
+    const r = reviewHand(s, { tournament: false, trials: 400 });
+    expect(r.decisions.length).toBeGreaterThan(0);
+    const text = JSON.stringify(r);
+    expect(text).not.toMatch(/% of the pot|shove|push\/fold/i);
+  });
+});

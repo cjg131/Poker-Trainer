@@ -183,3 +183,85 @@ describe('fuzz: chips are conserved and hands always finish', () => {
     }
   });
 });
+
+describe('limit betting', () => {
+  const lim = (stacks: number[], extra: Partial<HandConfig> = {}) => startHand(base(stacks, { structure: 'limit', ...extra }));
+
+  it('preflop and flop bets are one small bet, turn and river one big bet', () => {
+    let s = lim([200, 200, 200]);
+    let l = legalActions(s)!;
+    expect(l.minTo).toBe(4);
+    expect(l.maxTo).toBe(4);
+    s = playActions(s, [{ type: 'call' }, { type: 'call' }, { type: 'check' }]);
+    l = legalActions(s)!;
+    expect(s.street).toBe('flop');
+    expect([l.minTo, l.maxTo]).toEqual([2, 2]);
+    s = playActions(s, [{ type: 'check' }, { type: 'check' }, { type: 'check' }]);
+    l = legalActions(s)!;
+    expect(s.street).toBe('turn');
+    expect([l.minTo, l.maxTo]).toEqual([4, 4]);
+    s = applyAction(s, { type: 'bet', to: 4 });
+    expect(legalActions(s)!.minTo).toBe(8);
+  });
+
+  it('any requested size is clamped to the fixed bet', () => {
+    let s = lim([200, 200, 200]);
+    s = applyAction(s, { type: 'raise', to: 50 });
+    expect(s.currentBet).toBe(4);
+  });
+
+  it('caps at a bet and three raises when three or more are dealt in', () => {
+    let s = lim([200, 200, 200]);
+    // BB is bet 1; raise (2), re-raise (3), cap (4).
+    s = playActions(s, [{ type: 'raise' }, { type: 'raise' }, { type: 'raise' }]);
+    expect(s.currentBet).toBe(8);
+    const l = legalActions(s)!;
+    expect(l.canRaise).toBe(false);
+    expect(l.canCall).toBe(true);
+    s = playActions(s, [{ type: 'call' }, { type: 'call' }]);
+    expect(s.street).toBe('flop');
+    expect(legalActions(s)!.canBet).toBe(true);
+  });
+
+  it('heads up there is no cap', () => {
+    let s = lim([500, 500]);
+    for (let k = 0; k < 6; k++) s = applyAction(s, { type: 'raise' });
+    expect(s.currentBet).toBe(2 + 6 * 2);
+    expect(legalActions(s)!.canRaise).toBe(true);
+  });
+
+  it('a short all-in for at least half a bet reopens the raising, less than half does not', () => {
+    // Three players; UTG has only 3 chips more than the small bet.
+    let s = lim([5, 200, 200], { button: 2 });
+    // seat 0 is SB(1), seat 1 BB(2), seat 2 (button) first to act.
+    s = applyAction(s, { type: 'call' });
+    s = applyAction(s, { type: 'raise' }); // SB all in for 5: raise of 3 over 2, at least half of 2, counts as full
+    const l = legalActions(s)!;
+    expect(l.player).toBe(1);
+    expect(l.canRaise).toBe(true);
+  });
+
+  it('fuzz: 5,000 random limit hands conserve chips and finish', () => {
+    const rng = makeRng(99);
+    for (let h = 0; h < 5000; h++) {
+      const n = 2 + Math.floor(rng() * 8);
+      const stacks = Array.from({ length: n }, () => 1 + Math.floor(rng() * 120));
+      const start = stacks.reduce((a, b) => a + b, 0);
+      let s = lim(stacks, { button: Math.floor(rng() * n), seed: h });
+      let guard = 0;
+      while (!s.complete) {
+        const l = legalActions(s)!;
+        expect(l.minTo).toBe(l.maxTo);
+        const r = rng();
+        if ((l.canRaise || l.canBet) && r < 0.35) s = applyAction(s, { type: l.canBet ? 'bet' : 'raise' });
+        else if (l.canFold && r < 0.5) s = applyAction(s, { type: 'fold' });
+        else if (l.canCall) s = applyAction(s, { type: 'call' });
+        else s = applyAction(s, { type: 'check' });
+        if (n > 2) expect(s.betsThisStreet).toBeLessThanOrEqual(4);
+        if (++guard > 500) throw new Error('hand did not finish');
+      }
+      expect(total(s)).toBe(start);
+      expect(s.result!.net.reduce((a, b) => a + b, 0)).toBe(0);
+    }
+  });
+});

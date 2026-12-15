@@ -1,7 +1,7 @@
 import { handClass } from '../engine/cards';
 import { equityVsRanges, Range } from '../engine/equity';
 import { analyzeHand, boardTexture } from '../engine/features';
-import { HandState, legalActions, PlayerAction, LegalActions } from '../engine/holdem';
+import { HandState, legalActions, PlayerAction, LegalActions, isLimit } from '../engine/holdem';
 import { estimateRange } from '../engine/rangeModel';
 import {
   openRange, rangePercent, topPercent, threeBetRange, callOpenRange, vs3BetRange, shoveRange,
@@ -82,7 +82,7 @@ function preflop(s: HandState, i: number, legal: LegalActions, sit: Situation, s
   }
 
   // Push or fold when short. Below about 12 big blinds a normal raise commits you anyway.
-  if ((spot.kind === 'unopened' || spot.kind === 'limped') && eff <= 12 && (ctx.tournament || eff <= 8)) {
+  if (!isLimit(s) && (spot.kind === 'unopened' || spot.kind === 'limped') && eff <= 12 && (ctx.tournament || eff <= 8)) {
     const range = scaled(shoveRange(sit.behind, eff), st.rangeMult);
     if (range.has(cls) && legal.canRaise) return { action: { type: 'raise', to: legal.maxTo }, reason: `push ${eff.toFixed(1)}bb` };
     if (sit.toCall === 0) return { action: { type: 'check' }, reason: 'check option' };
@@ -165,6 +165,8 @@ function postflop(s: HandState, i: number, legal: LegalActions, sit: Situation, 
   const pot = sit.pot;
   const hasDraw = f.draws.outs >= 8 && s.street !== 'river';
   const noise = (1 - cfg.skill) * (ctx.rng() - 0.5) * 0.12;
+  // Limit rewards betting and raising thinner: a fixed bet risks little against the pot, and nobody can push you off a hand.
+  const limitShift = isLimit(s) ? -0.05 : 0;
 
   // Bet sizing: small on dry boards where we have the range edge, bigger on wet boards and with polarized hands.
   const sizeFrac = (() => {
@@ -175,7 +177,7 @@ function postflop(s: HandState, i: number, legal: LegalActions, sit: Situation, 
   })();
 
   if (sit.toCall === 0) {
-    const valueBar = st.valueBetEq + (multiway ? 0.08 : 0) + noise;
+    const valueBar = st.valueBetEq + (multiway ? 0.08 : 0) + noise + limitShift;
     if (eq >= valueBar && (legal.canBet || legal.canRaise)) {
       return { action: aggressive(legal, pot * sizeFrac), reason: `value bet, equity ${(eq * 100).toFixed(0)}%` };
     }
@@ -190,7 +192,7 @@ function postflop(s: HandState, i: number, legal: LegalActions, sit: Situation, 
   }
 
   // Facing a bet.
-  const raiseBar = st.raiseEq + (multiway ? 0.05 : 0) + noise;
+  const raiseBar = st.raiseEq + (multiway ? 0.05 : 0) + noise + limitShift;
   if (eq >= raiseBar && legal.canRaise) {
     const to = s.currentBet * 3 + (pot - s.currentBet) * 0.3;
     return { action: aggressive(legal, to), reason: `value raise, equity ${(eq * 100).toFixed(0)}%` };
@@ -199,7 +201,7 @@ function postflop(s: HandState, i: number, legal: LegalActions, sit: Situation, 
     return { action: aggressive(legal, s.currentBet * 3), reason: 'semi-bluff raise' };
   }
   // Implied odds: draws on the flop and turn can call a bit lighter when stacks are deep.
-  const implied = hasDraw && sit.effectiveBb > 30 ? 0.05 : 0;
+  const implied = hasDraw && (isLimit(s) || sit.effectiveBb > 30) ? 0.05 : 0;
   const margin = (cfg.style === 'solver' ? 0 : st.callMargin) - implied + noise;
   if (eq >= sit.potOdds + margin && legal.canCall) {
     return { action: { type: 'call' }, reason: `call, equity ${(eq * 100).toFixed(0)}% vs needed ${(sit.potOdds * 100).toFixed(0)}%` };

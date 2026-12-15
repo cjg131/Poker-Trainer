@@ -3,7 +3,7 @@ import { decide } from '../bots/brain';
 import { BotConfig, lineupForSlider, STYLES, sliderBand } from '../bots/styles';
 import { HandReview, reviewHand } from '../coach/analyze';
 import { cardToString } from '../engine/cards';
-import { legalActions, potSize, PlayerAction, positionName, HandState } from '../engine/holdem';
+import { legalActions, potSize, PlayerAction, positionName, HandState, isLimit } from '../engine/holdem';
 import { makeRng, randomSeed } from '../engine/rng';
 import {
   SessionState, createSession, nextHand, act, isHeroTurn, heroRebuy, currentBlinds, Mode, payoutsFor,
@@ -35,6 +35,7 @@ function buildTable(profile: Profile, mode: Mode): Table {
   const session = createSession({
     mode, seats, heroName: profile.name, botNames: names, seed,
     cashBb: 2, cashBuyInBb: 100, startingChips: 1500, handsPerLevel: seats <= 2 ? 8 : 10,
+    structure: (profile.settings.game ?? 'nlhe') === 'limit-holdem' ? 'limit' : 'no-limit',
   });
   return { session, bots: lineupForSlider(slider, seats - 1, rng, profile.settings.lineup), mode };
 }
@@ -201,7 +202,7 @@ export function TableScreen({ profile, onProfile, onExit }: Props) {
     <div>
       <div className="topbar">
         <button className="btn small" onClick={() => { endSession(); onExit(); }}>Leave table</button>
-        <h1>{table.mode === 'cash' ? 'Cash game' : 'Tournament'}<span className="sub"> {table.mode === 'cash' ? `blinds ${blinds.sb}/${blinds.bb}` : `level ${s.level + 1}: ${blinds.sb}/${blinds.bb}${blinds.ante ? ` ante ${blinds.ante}` : ''}`} · hand {s.handNumber}</span></h1>
+        <h1>{s.config.structure === 'limit' ? 'Limit ' : ''}{table.mode === 'cash' ? 'Cash game' : 'Tournament'}<span className="sub"> {s.config.structure === 'limit' ? `${blinds.bb}/${blinds.bb * 2} limit` : table.mode === 'cash' ? `blinds ${blinds.sb}/${blinds.bb}` : `level ${s.level + 1}: ${blinds.sb}/${blinds.bb}${blinds.ante ? ` ante ${blinds.ante}` : ''}`}{s.config.structure === 'limit' && table.mode === 'tournament' ? `, level ${s.level + 1}` : ''} · hand {s.handNumber}</span></h1>
         <div className="row" role="group" aria-label="Game mode">
           <button className={'btn small' + (table.mode === 'cash' ? ' primary' : '')} onClick={() => table.mode !== 'cash' && setPendingMode('cash')}>Cash</button>
           <button className={'btn small' + (table.mode === 'tournament' ? ' primary' : '')} disabled={!profile.settings.allowTournament} onClick={() => table.mode !== 'tournament' && setPendingMode('tournament')}>Tournament</button>
@@ -369,7 +370,8 @@ function ActionBar({ h, legal, amount, setAmount, onAct, kid, tournament }: {
     out.push({ label: 'All-in', to: legal.maxTo });
     return out.map((p) => ({ ...p, to: Math.max(legal.minTo, Math.min(legal.maxTo, Math.round(p.to))) }));
   }, [h, legal, bb, pot, toCall, tournament]);
-  const allIn = amount >= legal.maxTo;
+  const limit = isLimit(h);
+  const allIn = (limit ? legal.minTo : amount) >= me.committed + me.stack;
   const fmt = (x: number) => `${+(x / bb).toFixed(1)}bb`;
   const potOdds = toCall > 0 ? toCall / (pot + toCall) : 0;
   return (
@@ -379,7 +381,7 @@ function ActionBar({ h, legal, amount, setAmount, onAct, kid, tournament }: {
         <span className="spacer" />
         {toCall > 0 && <span>To call {fmt(toCall)} into {fmt(pot)}{kid ? '' : ` · pot odds ${Math.round(potOdds * 100)}%`}</span>}
       </div>
-      {canAgg && (
+      {canAgg && !limit && (
         <div className="grid" style={{ gap: 6 }}>
           <div className="presets">
             {presets.map((p) => <button key={p.label} className="btn small" onClick={() => setAmount(p.to)}>{p.label}</button>)}
@@ -391,8 +393,8 @@ function ActionBar({ h, legal, amount, setAmount, onAct, kid, tournament }: {
         {legal.canFold ? <button className="btn fold" onClick={() => onAct({ type: 'fold' })}>Fold</button> : <button className="btn fold" disabled>Fold</button>}
         {legal.canCheck ? <button className="btn call" onClick={() => onAct({ type: 'check' })}>Check</button> : <button className="btn call" onClick={() => onAct({ type: 'call' })}>Call {fmt(toCall)}{toCall >= me.stack ? ' (all-in)' : ''}</button>}
         {canAgg ? (
-          <button className="btn raise" onClick={() => onAct({ type: legal.canBet ? 'bet' : 'raise', to: amount })}>
-            {allIn ? 'All-in' : legal.canBet ? 'Bet' : 'Raise to'} {fmt(amount)}
+          <button className="btn raise" onClick={() => onAct({ type: legal.canBet ? 'bet' : 'raise', to: limit ? legal.minTo : amount })}>
+            {allIn ? 'All-in' : legal.canBet ? 'Bet' : 'Raise to'} {fmt(limit ? legal.minTo : amount)}
           </button>
         ) : <button className="btn raise" disabled>Raise</button>}
       </div>
