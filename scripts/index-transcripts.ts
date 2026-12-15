@@ -17,6 +17,20 @@ import { CONCEPTS } from '../src/content/concepts';
 import { parseJson3, parseTxt, windows, scoreText } from './transcript-lib';
 
 const DIR = 'transcripts';
+
+/**
+ * Which game a video is about, from its title. "Also covered here" links only
+ * come from videos of the concept's own game, so a hold'em concept never
+ * points at a stud vlog and an Omaha concept never points at a hold'em hand.
+ */
+type VideoGame = 'holdem' | 'limit-holdem' | 'plo' | 'other';
+function gameOfTitle(title: string): VideoGame {
+  if (/stud|razz|2-7|deuce|triple draw|badugi|horse|dealer.?s choice|omaha 8|o8|hi.?lo|big o|mixed/i.test(title)) return 'other';
+  if (/\bplo\b|omaha/i.test(title)) return 'plo';
+  if (/limit hold/i.test(title) && !/no.?limit/i.test(title)) return 'limit-holdem';
+  return 'holdem';
+}
+const TITLES = new Map((JSON.parse(readFileSync('src/content/channel.json', 'utf8')) as [string, number, string][]).map(([id, , t]) => [id, t]));
 const MIN_SCORE = 3;
 
 function main() {
@@ -44,12 +58,14 @@ function main() {
         const sc = scoreText(w.text, c.keywords);
         if (sc > best.score) best = { start: w.start, score: sc };
       }
-      if (best.score >= MIN_SCORE) hits.push({ videoId: v.id, start: Math.max(0, best.start - 5), score: best.score });
+      // The concept already links this video, so a weaker match is still the right place to start.
+      if (best.score >= MIN_SCORE - 1) hits.push({ videoId: v.id, start: Math.max(0, best.start - 5), score: best.score });
     }
     // Strongest moments elsewhere.
     const others: { videoId: string; start: number; score: number }[] = [];
     for (const [id, ws] of byVideo) {
       if (c.videos.some((v) => v.id === id)) continue;
+      if (gameOfTitle(TITLES.get(id) ?? '') !== (c.game ?? 'holdem')) continue;
       let best = { start: 0, score: 0 };
       for (const w of ws) {
         const sc = scoreText(w.text, c.keywords);

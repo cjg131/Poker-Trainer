@@ -36,8 +36,8 @@ while IFS=$'\t' read -r id _secs _title; do
   [ -z "$id" ] && continue
   total=$((total + 1))
   if [ -s "transcripts/$id.txt" ]; then got=$((got + 1)); continue; fi
-  if grep -qx "$id" transcripts/_none.txt; then none=$((none + 1)); continue; fi
-  if [ -z "${RETRY_AGEGATE:-}" ] && grep -qx "$id" transcripts/_agegate.txt 2>/dev/null; then continue; fi
+  if grep -qx -- "$id" transcripts/_none.txt; then none=$((none + 1)); continue; fi
+  if [ -z "${RETRY_AGEGATE:-}" ] && grep -qx -- "$id" transcripts/_agegate.txt 2>/dev/null; then continue; fi
   url="https://www.youtube.com/watch?v=$id"
   # Manual English captions first, then YouTube's auto captions.
   for langs in "en" "en-orig,en-US,en.*"; do
@@ -55,7 +55,7 @@ while IFS=$'\t' read -r id _secs _title; do
     fi
     if grep -qi "confirm your age" "$err"; then
       # Age-gated (gambling content): YouTube only serves these to a signed-in account.
-      grep -qx "$id" transcripts/_agegate.txt 2>/dev/null || echo "$id" >> transcripts/_agegate.txt
+      grep -qx -- "$id" transcripts/_agegate.txt 2>/dev/null || echo "$id" >> transcripts/_agegate.txt
       echo "[$total] age-gated $id"; sleep 2; continue
     fi
     echo "$id" >> transcripts/_none.txt; none=$((none + 1)); echo "[$total] no captions $id"

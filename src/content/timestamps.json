@@ -1,1 +1,676 @@
-{}
+{
+ "hand-rankings": [
+  {
+   "videoId": "jhRZtBeas7E",
+   "start": 1180
+  },
+  {
+   "videoId": "xsHUC48WF-w",
+   "start": 3640
+  },
+  {
+   "videoId": "hwNRNDcLU0s",
+   "start": 445
+  }
+ ],
+ "position": [
+  {
+   "videoId": "1jo17-hzVXM",
+   "start": 925
+  },
+  {
+   "videoId": "HUXIQo9_xnM",
+   "start": 730
+  },
+  {
+   "videoId": "vhZw2CfPLiE",
+   "start": 310
+  },
+  {
+   "videoId": "W1grXsuZEE8",
+   "start": 145
+  }
+ ],
+ "starting-hands": [],
+ "raise-sizing": [
+  {
+   "videoId": "WqRUyYQcc5U",
+   "start": 85
+  },
+  {
+   "videoId": "-x69-ZoCMOA",
+   "start": 1990
+  },
+  {
+   "videoId": "0aP9vf5Rxsk",
+   "start": 40
+  },
+  {
+   "videoId": "5JBjn9Hyexg",
+   "start": 685
+  }
+ ],
+ "limping": [
+  {
+   "videoId": "gpeOKak-eYE",
+   "start": 175
+  },
+  {
+   "videoId": "yfXA7IoybXI",
+   "start": 0
+  },
+  {
+   "videoId": "AnXV49ie44Y",
+   "start": 100
+  },
+  {
+   "videoId": "gFDbV-zI-8A",
+   "start": 595
+  },
+  {
+   "videoId": "fSu-ViiWPY8",
+   "start": 160
+  }
+ ],
+ "blind-defense": [
+  {
+   "videoId": "RYAY0PwO3lo",
+   "start": 0
+  },
+  {
+   "videoId": "ueqMt7Z4DJQ",
+   "start": 40
+  },
+  {
+   "videoId": "83DO-5LwySE",
+   "start": 115
+  },
+  {
+   "videoId": "eOfZL66kn6Y",
+   "start": 4600
+  },
+  {
+   "videoId": "v2xbDopoDX0",
+   "start": 880
+  }
+ ],
+ "three-bet": [
+  {
+   "videoId": "l-iUwYGTMjE",
+   "start": 40
+  },
+  {
+   "videoId": "LqA08ZdDd0w",
+   "start": 130
+  },
+  {
+   "videoId": "7tChK5jqSA4",
+   "start": 2290
+  },
+  {
+   "videoId": "KeXfoVztFV8",
+   "start": 1465
+  }
+ ],
+ "pot-odds": [
+  {
+   "videoId": "q1kpc3VlI6o",
+   "start": 4195
+  },
+  {
+   "videoId": "F2IM5FQYIpQ",
+   "start": 5005
+  },
+  {
+   "videoId": "U6Fk93Fg_bE",
+   "start": 130
+  }
+ ],
+ "ranges": [
+  {
+   "videoId": "f7rLc7mx000",
+   "start": 430
+  },
+  {
+   "videoId": "F2IM5FQYIpQ",
+   "start": 5905
+  },
+  {
+   "videoId": "cuAUHJ9Qtug",
+   "start": 745
+  },
+  {
+   "videoId": "0fkSg3tRKPI",
+   "start": 2065
+  }
+ ],
+ "range-advantage": [
+  {
+   "videoId": "riyI6kKBl4A",
+   "start": 505
+  },
+  {
+   "videoId": "6uLRIiDpmIY",
+   "start": 685
+  },
+  {
+   "videoId": "08HExqrIYhM",
+   "start": 730
+  },
+  {
+   "videoId": "5yjL1sHFlhQ",
+   "start": 4105
+  }
+ ],
+ "continuation-bet": [
+  {
+   "videoId": "08HExqrIYhM",
+   "start": 520
+  },
+  {
+   "videoId": "Ubo-PNlkTnY",
+   "start": 3235
+  }
+ ],
+ "bet-sizing": [
+  {
+   "videoId": "jKDbyWw1YKo",
+   "start": 205
+  },
+  {
+   "videoId": "ldyKW9toTCo",
+   "start": 295
+  },
+  {
+   "videoId": "1RnCdUs1lGs",
+   "start": 3385
+  },
+  {
+   "videoId": "1hk8RpZN1-o",
+   "start": 3325
+  }
+ ],
+ "value-betting": [
+  {
+   "videoId": "G-HiElgeQfk",
+   "start": 265
+  },
+  {
+   "videoId": "cfJgpkzP_J0",
+   "start": 370
+  },
+  {
+   "videoId": "QcXsYWBaEx0",
+   "start": 625
+  },
+  {
+   "videoId": "8cq4S6_rZ6U",
+   "start": 310
+  },
+  {
+   "videoId": "wcLZojV0m9k",
+   "start": 610
+  },
+  {
+   "videoId": "qEu1CHUFC_U",
+   "start": 595
+  }
+ ],
+ "semi-bluff": [
+  {
+   "videoId": "g3ns5VQ_XTo",
+   "start": 85
+  },
+  {
+   "videoId": "vhZw2CfPLiE",
+   "start": 145
+  },
+  {
+   "videoId": "HcaWTu_EXVs",
+   "start": 820
+  },
+  {
+   "videoId": "LbiuODRE_2Q",
+   "start": 565
+  },
+  {
+   "videoId": "3RQ5CyN_VGE",
+   "start": 1990
+  }
+ ],
+ "bluffing": [
+  {
+   "videoId": "DjPSzEfTLMU",
+   "start": 220
+  },
+  {
+   "videoId": "Yq3P9V-A3oM",
+   "start": 370
+  },
+  {
+   "videoId": "QcPi-Yl0_6E",
+   "start": 610
+  },
+  {
+   "videoId": "rXISlcd1JB4",
+   "start": 1165
+  },
+  {
+   "videoId": "6uLRIiDpmIY",
+   "start": 2725
+  }
+ ],
+ "blockers": [
+  {
+   "videoId": "83DO-5LwySE",
+   "start": 595
+  },
+  {
+   "videoId": "CCoGh1koAMY",
+   "start": 595
+  },
+  {
+   "videoId": "6RmKWVgDAf4",
+   "start": 130
+  },
+  {
+   "videoId": "n_j89bYzXNM",
+   "start": 1045
+  }
+ ],
+ "overbets": [
+  {
+   "videoId": "YtoXXUT8jvc",
+   "start": 550
+  },
+  {
+   "videoId": "i30ju4ml9t0",
+   "start": 760
+  },
+  {
+   "videoId": "1hk8RpZN1-o",
+   "start": 3670
+  },
+  {
+   "videoId": "tqkx4ESG1W0",
+   "start": 205
+  },
+  {
+   "videoId": "9T1ZL94bLHs",
+   "start": 2350
+  }
+ ],
+ "balance-vs-exploit": [
+  {
+   "videoId": "uyATO2gRDfI",
+   "start": 0
+  },
+  {
+   "videoId": "ieWstccbjyU",
+   "start": 745
+  },
+  {
+   "videoId": "F2IM5FQYIpQ",
+   "start": 940
+  },
+  {
+   "videoId": "-3UB6uzTwKM",
+   "start": 2950
+  },
+  {
+   "videoId": "0fkSg3tRKPI",
+   "start": 1210
+  }
+ ],
+ "check-raise": [
+  {
+   "videoId": "08HExqrIYhM",
+   "start": 10
+  },
+  {
+   "videoId": "g3ns5VQ_XTo",
+   "start": 340
+  },
+  {
+   "videoId": "0sZZYrZeug0",
+   "start": 3985
+  },
+  {
+   "videoId": "cGYl8Q3dXx8",
+   "start": 430
+  }
+ ],
+ "big-hands": [
+  {
+   "videoId": "RkLFZAGO7HA",
+   "start": 145
+  },
+  {
+   "videoId": "B8vprusjlGs",
+   "start": 235
+  },
+  {
+   "videoId": "HkrBu3pgsXM",
+   "start": 385
+  },
+  {
+   "videoId": "dUNzlXIdqrI",
+   "start": 355
+  },
+  {
+   "videoId": "iT5LLJWqMGQ",
+   "start": 1660
+  }
+ ],
+ "suited-connectors": [
+  {
+   "videoId": "Qs77uLRgisA",
+   "start": 55
+  }
+ ],
+ "tricky-pairs": [
+  {
+   "videoId": "W1grXsuZEE8",
+   "start": 0
+  },
+  {
+   "videoId": "WlCt0yIDDYU",
+   "start": 820
+  },
+  {
+   "videoId": "fZ3434Yquwg",
+   "start": 550
+  },
+  {
+   "videoId": "dUNzlXIdqrI",
+   "start": 505
+  },
+  {
+   "videoId": "v2xbDopoDX0",
+   "start": 730
+  }
+ ],
+ "short-stack": [
+  {
+   "videoId": "kCXGj4MobkA",
+   "start": 730
+  },
+  {
+   "videoId": "uQgstd4fcE0",
+   "start": 820
+  },
+  {
+   "videoId": "X0iecT7fppo",
+   "start": 3115
+  }
+ ],
+ "tournament-stages": [
+  {
+   "videoId": "BXf02mPDOMc",
+   "start": 25
+  },
+  {
+   "videoId": "UG2E0tGdvLg",
+   "start": 2350
+  },
+  {
+   "videoId": "KLWGIv5eYU0",
+   "start": 2545
+  }
+ ],
+ "bubble": [
+  {
+   "videoId": "U5bXE0McJh0",
+   "start": 0
+  },
+  {
+   "videoId": "0aP9vf5Rxsk",
+   "start": 1435
+  },
+  {
+   "videoId": "B6VmDQ7S8ik",
+   "start": 1495
+  },
+  {
+   "videoId": "vdj6vHPND4g",
+   "start": 1225
+  }
+ ],
+ "big-stack": [
+  {
+   "videoId": "QDCnPzOPW1w",
+   "start": 0
+  },
+  {
+   "videoId": "jqJ5ppSREbA",
+   "start": 4180
+  },
+  {
+   "videoId": "B7gyy-0NzXk",
+   "start": 55
+  },
+  {
+   "videoId": "Caufz2tMc2s",
+   "start": 1240
+  }
+ ],
+ "mindset": [
+  {
+   "videoId": "s74Ad000wn0",
+   "start": 40
+  },
+  {
+   "videoId": "-2xrhgdM02s",
+   "start": 3325
+  },
+  {
+   "videoId": "QTMhuD0XEcY",
+   "start": 160
+  },
+  {
+   "videoId": "cyzccVvYKwA",
+   "start": 1615
+  }
+ ],
+ "hand-reading-folds": [
+  {
+   "videoId": "hc1ETj1rPTk",
+   "start": 475
+  },
+  {
+   "videoId": "XKOCwd4QQwM",
+   "start": 955
+  },
+  {
+   "videoId": "Cq10Ob8mz6M",
+   "start": 205
+  },
+  {
+   "videoId": "Ml5VKWKEpAk",
+   "start": 880
+  },
+  {
+   "videoId": "Tev08xIgNpg",
+   "start": 2425
+  },
+  {
+   "videoId": "EGiMLVoopGo",
+   "start": 1315
+  }
+ ],
+ "heads-up": [
+  {
+   "videoId": "41p_Dc003HQ",
+   "start": 925
+  },
+  {
+   "videoId": "ILLko1Uaz90",
+   "start": 100
+  },
+  {
+   "videoId": "L8wzxEYjzEM",
+   "start": 220
+  }
+ ],
+ "common-mistakes": [
+  {
+   "videoId": "iItSlwxcHr8",
+   "start": 535
+  },
+  {
+   "videoId": "cKUsvSdKHCk",
+   "start": 4045
+  },
+  {
+   "videoId": "g6KmuaFED2k",
+   "start": 115
+  }
+ ],
+ "calling-down": [
+  {
+   "videoId": "32jLb-WkhMM",
+   "start": 4135
+  },
+  {
+   "videoId": "n_j89bYzXNM",
+   "start": 1060
+  }
+ ],
+ "multiway": [],
+ "player-types": [
+  {
+   "videoId": "Ml5VKWKEpAk",
+   "start": 295
+  },
+  {
+   "videoId": "1hk8RpZN1-o",
+   "start": 310
+  },
+  {
+   "videoId": "U6Fk93Fg_bE",
+   "start": 1015
+  }
+ ],
+ "limit-basics": [
+  {
+   "videoId": "-cu4kQhARJI",
+   "start": 265
+  },
+  {
+   "videoId": "MzGwh9HZxd4",
+   "start": 280
+  },
+  {
+   "videoId": "ItFvKngSeWI",
+   "start": 430
+  }
+ ],
+ "limit-three-bet": [
+  {
+   "videoId": "-cu4kQhARJI",
+   "start": 130
+  }
+ ],
+ "limit-aggression": [
+  {
+   "videoId": "-cu4kQhARJI",
+   "start": 475
+  }
+ ],
+ "limit-river-calls": [
+  {
+   "videoId": "-cu4kQhARJI",
+   "start": 730
+  }
+ ],
+ "plo-basics": [
+  {
+   "videoId": "J1LodFZtAKM",
+   "start": 10
+  },
+  {
+   "videoId": "kq1caOO9B-Q",
+   "start": 1570
+  },
+  {
+   "videoId": "EtZBWwBwn0g",
+   "start": 160
+  },
+  {
+   "videoId": "fTZi-sedh4w",
+   "start": 640
+  }
+ ],
+ "plo-starting-hands": [
+  {
+   "videoId": "J1LodFZtAKM",
+   "start": 280
+  },
+  {
+   "videoId": "wSuNllro6js",
+   "start": 580
+  },
+  {
+   "videoId": "Wy7UyZ2JfbY",
+   "start": 1045
+  },
+  {
+   "videoId": "Z7i5z0L_8aM",
+   "start": 1120
+  }
+ ],
+ "plo-position": [
+  {
+   "videoId": "J1LodFZtAKM",
+   "start": 370
+  },
+  {
+   "videoId": "JV3ljj7jqKw",
+   "start": 115
+  },
+  {
+   "videoId": "r4Lwp0MPe44",
+   "start": 70
+  },
+  {
+   "videoId": "Wy7UyZ2JfbY",
+   "start": 940
+  }
+ ],
+ "plo-nut-hands": [
+  {
+   "videoId": "J1LodFZtAKM",
+   "start": 835
+  },
+  {
+   "videoId": "-q_Fb7Ya3M8",
+   "start": 655
+  },
+  {
+   "videoId": "DNhRB06Uvhw",
+   "start": 220
+  },
+  {
+   "videoId": "Nb1Rmscjdig",
+   "start": 835
+  }
+ ],
+ "plo-blockers": [
+  {
+   "videoId": "J1LodFZtAKM",
+   "start": 625
+  },
+  {
+   "videoId": "Wy7UyZ2JfbY",
+   "start": 1000
+  },
+  {
+   "videoId": "9RMgHjToDFw",
+   "start": 145
+  },
+  {
+   "videoId": "AVPrd1DCGGE",
+   "start": 895
+  }
+ ]
+}
