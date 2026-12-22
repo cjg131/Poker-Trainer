@@ -6,7 +6,7 @@ import { decideGame } from './gameBrain';
 import { decidePlo } from './ploBrain';
 import { estimateRange } from '../engine/rangeModel';
 import {
-  openRange, rangePercent, topPercent, threeBetRange, callOpenRange, vs3BetRange, shoveRange,
+  openRange, rangePercent, topPercent, continueRange, shoveRange,
   recommendedOpenBb, handPercentile,
 } from '../engine/ranges';
 import { Rng } from '../engine/rng';
@@ -116,11 +116,16 @@ function preflop(s: HandState, i: number, legal: LegalActions, sit: Situation, s
     return { action: { type: 'fold' }, reason: 'fold preflop' };
   }
 
+  // Someone raised: the shared chart for this many raises, this size, and whether we're already in.
+  // Style bends the reaction to size too: loose players barely notice a big raise, nits respect it more. Solver bots (rangeMult 1) use it as is.
+  const isBB = i === s.bbIndex;
+  // Solver bots play the chart exactly as the coach grades it; only the other styles stretch or shrink it.
+  const bend = (mult: number) => (cfg.style === 'solver' ? 1 : mult);
+  const chart = continueRange({ ...spot, sizeFactor: spot.sizeFactor ** (1 / st.rangeMult), inPosition: sit.inPosition, isBigBlind: isBB, limit: isLimit(s) });
   if (spot.kind === 'facing-open') {
-    const isBB = i === s.bbIndex;
     const ip = sit.inPosition;
-    const threeBet = scaled(threeBetRange(spot.openerBehind, ip), Math.max(0.6, st.rangeMult * (st.raiseShare + 0.1)));
-    const call = scaled(callOpenRange(spot.openerBehind, isBB), st.rangeMult * (1.1 - st.raiseShare * 0.3));
+    const threeBet = scaled(chart.raise, bend(Math.max(0.6, st.rangeMult * (st.raiseShare + 0.1))));
+    const call = scaled(chart.call, bend(st.rangeMult * (1.1 - st.raiseShare * 0.3)));
     if (threeBet.has(cls) && legal.canRaise && ctx.rng() < 0.5 + st.raiseShare / 2) {
       const factor = ip ? 3 : 3.8;
       const to = eff <= 25 ? legal.maxTo : s.currentBet * factor * (st.openSizeMult > 1.4 ? 1.3 : 1);
@@ -131,19 +136,18 @@ function preflop(s: HandState, i: number, legal: LegalActions, sit: Situation, s
   }
 
   // Facing a 3-bet or more.
-  const { fourBet, call } = vs3BetRange();
-  const fb = scaled(fourBet, st.rangeMult);
-  const cl = scaled(call, st.rangeMult * (1.1 - st.raiseShare * 0.2));
+  const fb = scaled(chart.raise, st.rangeMult);
+  const cl = scaled(chart.call, bend(st.rangeMult * (1.1 - st.raiseShare * 0.2)));
   if (spot.kind === 'facing-4bet') {
-    if (topPercent(2.5 * st.rangeMult).has(cls) && legal.canRaise) return { action: { type: 'raise', to: legal.maxTo }, reason: '5-bet jam' };
-    if (topPercent(4 * st.rangeMult).has(cls) && legal.canCall) return { action: { type: 'call' }, reason: 'call 4-bet' };
+    if (fb.has(cls) && legal.canRaise) return { action: { type: 'raise', to: legal.maxTo }, reason: '5-bet jam' };
+    if ((cl.has(cls) || fb.has(cls)) && legal.canCall) return { action: { type: 'call' }, reason: 'call 4-bet' };
     return { action: passive(legal), reason: 'fold to 4-bet' };
   }
   if (fb.has(cls) && legal.canRaise) {
     const to = eff <= 40 ? legal.maxTo : s.currentBet * 2.3;
     return { action: { type: 'raise', to: clampTo(legal, to) }, reason: `4-bet ${cls}` };
   }
-  if (cl.has(cls) && legal.canCall) return { action: { type: 'call' }, reason: `call 3-bet ${cls}` };
+  if ((cl.has(cls) || fb.has(cls)) && legal.canCall) return { action: { type: 'call' }, reason: `call 3-bet ${cls}` };
   return { action: passive(legal), reason: 'fold to 3-bet' };
 }
 

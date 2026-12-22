@@ -3,14 +3,13 @@ import { decide } from '../bots/brain';
 import { BotConfig, lineupForSlider, STYLES, sliderBand } from '../bots/styles';
 import { HandReview, reviewHand } from '../coach/analyze';
 import { cardToString } from '../engine/cards';
-import { legalActions, potSize, PlayerAction, positionName, HandState, isLimit, isPotLimit, isFlopGame } from '../engine/holdem';
+import { legalActions, potSize, potOddsFor, PlayerAction, positionName, HandState, isLimit, isPotLimit, isFlopGame } from '../engine/holdem';
 import { drawsLeft } from '../engine/simulate';
 import { streetName as streetLabel } from '../coach/gameReview';
 import { GameId, GAME_BY_ID, MIXED_BY_ID, isMixed } from '../games/registry';
 import { makeRng, randomSeed } from '../engine/rng';
 import {
-  SessionState, createSession, nextHand, act, isHeroTurn, heroRebuy, currentBlinds, Mode, payoutsFor, gameInfo, chooseGame, orbitLength,
-} from '../engine/session';
+  SessionState, createSession, nextHand, act, isHeroTurn, heroRebuy, currentBlinds, Mode, payoutsFor, gameInfo, chooseGame, orbitLength, playersAtDeal } from '../engine/session';
 import { Profile, recordReview, recordSession, TRACKS } from '../profiles/store';
 import { PCard, Cards, ChipStack } from './Card';
 import { Avatar, Ring, Seg, scoreColor, netText } from './common';
@@ -163,8 +162,8 @@ export function TableScreen({ profile, onProfile, onExit }: Props) {
         const bi = s.seats[seat].botIndex;
         if (bi !== null) styles[k] = table.bots[bi].style;
       });
-      const alive = s.seats.filter((x) => x.place === null && x.stack > 0).length;
-      const r = reviewHand(h, { tournament: table.mode === 'tournament', styles, playersLeft: alive, paidPlaces: payoutsFor(s.seats.length).length, trials: (h.config.variant ?? 'holdem') === 'holdem' ? 900 : 300 });
+      // Counted from the deal: someone who busted on this hand was still in when the decisions were made.
+      const r = reviewHand(h, { tournament: table.mode === 'tournament', styles, playersLeft: playersAtDeal(s), paidPlaces: payoutsFor(s.seats.length).length, trials: (h.config.variant ?? 'holdem') === 'holdem' ? 900 : 300 });
       setReview(r);
       setReviewing(false);
       sessionStats.current.hands += 1;
@@ -510,7 +509,7 @@ function ActionBar({ h, legal, amount, setAmount, onAct, kid, tournament }: {
   const limit = isLimit(h);
   const allIn = (limit ? legal.minTo : amount) >= me.committed + me.stack;
   const fmt = (x: number) => `${+(x / bb).toFixed(1)}bb`;
-  const potOdds = toCall > 0 ? toCall / (pot + toCall) : 0;
+  const potOdds = potOddsFor(h, legal.player, toCall);
   const streetName = streetLabel(h.street);
   const raiseTo = limit ? legal.minTo : amount;
   // Stud's third street: the first raise over the bring-in "completes" to a full small bet.

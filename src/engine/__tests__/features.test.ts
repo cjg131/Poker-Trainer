@@ -50,3 +50,19 @@ describe('board texture', () => {
   it('wet connected two-tone', () => expect(boardTexture(parseCards('Jh Th 9c')).wetness).toBe('wet'));
   it('monotone', () => expect(boardTexture(parseCards('Kh7h2h')).monotone).toBe(true));
 });
+
+describe('ace-low straight draws', () => {
+  it.each([
+    ['5d4c', '3sJh2d', 8, 'open-ended: any ace or six'],
+    ['Ad2c', '3s4hKd', 4, 'gutshot: only a five'],
+    ['Ad5c', '3s4hKd', 4, 'gutshot: only a deuce'],
+    ['Ad4c', '3sTh2d', 4, 'gutshot: only a five'],
+    ['AhKd', 'QsJc2d', 4, 'gutshot: only a ten, no wrapping around'],
+    ['Kd2c', 'As3hQd', 0, 'no draw: straights do not wrap'],
+  ])('%s on %s has %i outs (%s)', (hole, board, outs) => {
+    expect(analyzeDraws(parseCards(hole), parseCards(board)).outs).toBe(outs);
+  });
+  it('A-2-3-4-5 is a straight already, not a draw', () => {
+    expect(analyzeDraws(parseCards('Ad5c'), parseCards('2s3h4d')).openEnded).toBe(false);
+  });
+});

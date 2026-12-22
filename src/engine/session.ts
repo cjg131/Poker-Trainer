@@ -184,6 +184,16 @@ export function currentBlinds(s: SessionState): BlindLevel {
 
 const alive = (s: SessionState) => s.seats.map((x, i) => (x.stack > 0 && x.place === null ? i : -1)).filter((i) => i >= 0);
 
+/**
+ * Players still in when the current hand was dealt, whether or not it has
+ * finished. The coach needs this for the bubble: once a hand is settled the
+ * players who busted on it are already gone.
+ */
+export function playersAtDeal(s: SessionState): number {
+  const waiting = s.seats.filter((x, i) => !s.handSeats.includes(i) && x.place === null && x.stack > 0).length;
+  return s.handSeats.length + waiting;
+}
+
 /** Deal the next hand. */
 export function nextHand(prev: SessionState, seed: number = randomSeed()): SessionState {
   const s: SessionState = { ...prev, seats: prev.seats.map((x) => ({ ...x })) };

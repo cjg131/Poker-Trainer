@@ -1,6 +1,6 @@
-# Hold'em Trainer
+# Poker Trainer
 
-A poker trainer for the family: play hold'em against bots, get a coach's
+A poker trainer for the family: play hold'em and 13 other games against bots, get a coach's
 breakdown after every hand, and jump to the exact spot in Daniel Negreanu's
 YouTube videos (youtube.com/@dnegspoker) where he teaches the idea behind it.
 
@@ -9,7 +9,10 @@ its own words and points back to his videos.
 
 ## What's in it
 
-- **Table**: no-limit hold'em, heads-up, 6-max or 9-handed. Cash games and
+- **Table**: 14 games: no-limit and limit hold'em, PLO, Omaha hi-lo (limit and
+  pot-limit), Big O, stud, stud hi-lo, razz, 2-7 triple and single draw, A-5
+  triple draw, badugi and short deck, plus HORSE, 8-game and dealer's choice.
+  Heads-up, 6-max or 9-handed (fewer seats in stud and draw). Cash games and
   sit-and-go tournaments, with a Cash / Tournament switch right at the table.
   Tournaments have rising blinds, a big blind ante from level 3, busts and payouts.
 - **Opponents**: a 0 to 100 slider per player. Left side is cartoon player
@@ -25,17 +28,22 @@ its own words and points back to his videos.
   11), Teen (12 to 17), Adult. Kid tracks get simpler coaching language.
 - **Parent view**: progress for everyone, weakest concepts, cap on opponent
   strength, tournament on/off, PIN lock, backup and restore.
-- **Lessons**: 29 short read, watch and quiz lessons across Basics, Before the
-  flop, After the flop, Tournaments, Advanced and Mindset.
+- **Lessons**: 54 short read, watch and quiz lessons from the basics
+  through tournaments and the mental game, plus a unit for each of the other games.
 - **Drills**: generated practice in rounds of ten: which hand wins, name the
   hand, raise or fold by position, pot odds, counting outs, shove or fold,
   find the nuts. Plus four card games for the youngest player.
-- **Library**: 33 concepts, the 134 teaching videos grouped by series, and the
-  other games Daniel teaches (PLO, stud, razz, 2-7 triple draw...) queued up
-  for later.
+- **Library**: 63 concepts, 160 teaching videos grouped by series, and 1,429
+  short notes from the channel, each linked to the minute it comes from.
 
 Everything runs in the browser. Progress is saved on the device
-(localStorage); use Parent view to download a backup.
+(localStorage). The app keeps a second copy of the last save that opened
+cleanly and falls back to it if the main one is damaged. That doesn't help if
+the browser's data is cleared or the device is lost, so use Parent view to
+download a backup. The parent PIN keeps kids out of the settings; it is stored
+as plain text, so don't reuse a real one.
+
+After one visit the app works offline.
 
 ## Run it
 
@@ -45,6 +53,7 @@ npm run dev        # local dev server
 npm test           # unit tests (engine, bots, coach, content, profiles)
 npm run typecheck
 npm run build      # production build in dist/
+npm run smoke:offline  # real browser: offline and damaged-save checks (after a build)
 ```
 
 ## Video timestamps

@@ -62,17 +62,21 @@ function rankMask(cards: Card[]): number {
   return m;
 }
 
+/** True when the rank mask holds five in a row. An ace also counts as the low end of A-2-3-4-5. */
+function hasStraight(mask: number): boolean {
+  // Shift everything up one spot and put a second ace below the deuce.
+  const m = (mask << 1) | ((mask >> 12) & 1);
+  for (let low = 0; low <= 9; low++) if (((m >> low) & 0x1f) === 0x1f) return true;
+  return false;
+}
+
 /** Number of ranks that complete a straight with this rank mask. */
 function straightCompletions(mask: number): { openEnded: boolean; gutshot: boolean; count: number } {
-  const has = (m: number) => {
-    for (let top = 12; top >= 3; top--) if (((m >> (top - 3)) & 0x1f) === 0x1f) return true;
-    return false;
-  };
-  if (has(mask)) return { openEnded: false, gutshot: false, count: 0 };
+  if (hasStraight(mask)) return { openEnded: false, gutshot: false, count: 0 };
   let count = 0;
   for (let r = 0; r < 13; r++) {
     if (mask & (1 << r)) continue;
-    if (has(mask | (1 << r))) count++;
+    if (hasStraight(mask | (1 << r))) count++;
   }
   return { openEnded: count >= 2, gutshot: count === 1, count };
 }

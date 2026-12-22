@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { downloadText } from './Recovery';
 import { BotStyle, Lineup, STYLES, sliderBand } from '../bots/styles';
 import { CONCEPTS, CONCEPT_BY_ID, ConceptId } from '../content/concepts';
 import { DRILLS, Drill, MINI_GAMES, MiniGame, DrillQuestion, MiniQuestion } from '../content/drills';
@@ -758,11 +759,7 @@ export function ParentScreen({ data, onData, back }: { data: AppData; onData: (d
           <span className="muted small">Progress lives on this device. Save a backup to move it to another one.</span>
           <div className="row">
             <button className="btn" onClick={() => {
-              const blob = new Blob([exportData(data)], { type: 'application/json' });
-              const a = document.createElement('a');
-              a.href = URL.createObjectURL(blob);
-              a.download = `poker-trainer-backup-${new Date().toISOString().slice(0, 10)}.json`;
-              a.click();
+              downloadText(exportData(data), `poker-trainer-backup-${new Date().toISOString().slice(0, 10)}.json`);
             }}>Download backup</button>
             <button className="btn" onClick={() => {
               navigator.clipboard.writeText(exportData(data)).then(() => setMsg('Backup copied. Paste it into a note or file to keep it.'), () => setMsg('Copy was blocked by the browser. Use Download instead.'));

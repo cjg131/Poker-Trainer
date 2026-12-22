@@ -2,14 +2,14 @@ import { BotStyle, STYLES } from '../bots/styles';
 import { cardToString, handClass } from '../engine/cards';
 import { equityVsRanges } from '../engine/equity';
 import { analyzeHand, boardTexture } from '../engine/features';
-import { HandState, startHand, applyAction, PlayerAction, potSize, legalActions, isLimit, isHoldem, isPlainPlo } from '../engine/holdem';
+import { HandState, startHand, applyAction, PlayerAction, legalActions, isLimit, isHoldem, isPlainPlo } from '../engine/holdem';
 import { reviewGameDecision, gameVillainStory, splitHandNotes } from './gameReview';
 import { reviewPloDecision, ploHandNotes, ploVillainStory } from './ploReview';
 import { estimateRange } from '../engine/rangeModel';
 import {
-  openRange, threeBetRange, callOpenRange, vs3BetRange, shoveRange, recommendedOpenBb, handPercentile, rangePercent,
+  openRange, continueRange, shoveRange, recommendedOpenBb, handPercentile, rangePercent,
 } from '../engine/ranges';
-import { situationFor, Situation } from '../engine/situation';
+import { situationFor, sidePotNote, Situation } from '../engine/situation';
 import { ConceptId } from '../content/concepts';
 
 /**
@@ -191,14 +191,16 @@ function reviewPreflop(s: HandState, hero: number, action: PlayerAction, sit: Si
   const spot = sit.preflop;
   const b = base(s, sit, action);
   const legal = legalActions(s)!;
-  const isAllInAction = action.type !== 'fold' && action.type !== 'check' && (action.type === 'call' ? legal.callAmount >= me.stack : action.to === me.committed + me.stack);
+  // A raise that puts every opponent all-in is a shove too, even when hero has chips left over.
+  const isAllInAction = action.type !== 'fold' && action.type !== 'check' && (action.type === 'call' ? legal.callAmount >= me.stack : action.to === me.committed + me.stack || (!isLimit(s) && action.to === legal.maxTo));
   const pctile = handPercentile(cls);
 
   // Facing an all-in or a commit-sized bet: equity versus the price.
   if (sit.toCall > 0 && (sit.facingAllIn || sit.toCall >= me.stack * 0.5)) {
     const eq = heroEquity(s, hero, sit, ctx);
     const need = sit.potOdds;
-    const bubble = ctx.tournament && ctx.playersLeft !== undefined && ctx.paidPlaces !== undefined && ctx.playersLeft === ctx.paidPlaces + 1;
+    // Winner-take-all has no bubble: with one prize, busting second costs the same as busting first.
+    const bubble = ctx.tournament && ctx.playersLeft !== undefined && ctx.paidPlaces !== undefined && ctx.paidPlaces > 1 && ctx.playersLeft === ctx.paidPlaces + 1;
     const bubbleTax = bubble ? 0.08 : 0;
     const concepts: ConceptId[] = ['pot-odds', 'short-stack'];
     if (bubble) concepts.push('bubble');
@@ -207,7 +209,7 @@ function reviewPreflop(s: HandState, hero: number, action: PlayerAction, sit: Si
       return {
         ...b, verdict: v, equity: eq, potOdds: need, concepts,
         headline: v === 'good' ? 'Disciplined fold' : 'This was a call',
-        detail: `You needed ${pct(need)} equity to call${bubble ? ' (plus a bit more on the bubble)' : ''} and had about ${pct(eq)} against their likely range.` + (v === 'good' ? ' Folding saves chips.' : ' The price was good enough to call.'),
+        detail: `You needed ${pct(need)} equity to call${bubble ? ' (plus a bit more on the bubble)' : ''} and had about ${pct(eq)} against their likely range.${sidePotNote(sit)}` + (v === 'good' ? ' Folding saves chips.' : ' The price was good enough to call.'),
         kidDetail: v === 'good' ? 'Your hand wasn\'t strong enough for this price. Good fold!' : 'The pot was big enough that calling was worth it with your hand.',
         better: v === 'good' ? undefined : 'Call',
       };
@@ -216,7 +218,7 @@ function reviewPreflop(s: HandState, hero: number, action: PlayerAction, sit: Si
     return {
       ...b, verdict: v, equity: eq, potOdds: need, concepts,
       headline: v === 'mistake' ? 'Too loose for the price' : 'Good price to get it in',
-      detail: `Calling needs ${pct(need)} equity${bubble ? ', more near the bubble because busting costs extra' : ''}. You had about ${pct(eq)} against their range.`,
+      detail: `Calling needs ${pct(need)} equity${bubble ? ', more near the bubble because busting costs extra' : ''}. You had about ${pct(eq)} against their range.${sidePotNote(sit)}`,
       kidDetail: v === 'mistake' ? 'Your hand usually loses to the hands they go all-in with. Folding was safer.' : 'Your hand does well against the hands they could have. Good call!',
       better: v === 'mistake' ? 'Fold' : undefined,
     };
@@ -320,20 +322,25 @@ function reviewPreflop(s: HandState, hero: number, action: PlayerAction, sit: Si
     };
   }
 
+  // Someone raised. The chart (shared with the bots) accounts for how many raises, how big, and whether hero is already in.
+  const isBB = hero === s.bbIndex;
+  const chart = continueRange({ ...spot, inPosition: sit.inPosition, isBigBlind: isBB, limit: isLimit(s) });
+  const oversized = spot.sizeFactor < 1;
+  const sizeNote = oversized ? ` They made it ${+(s.currentBet / s.config.bb).toFixed(1)}bb, much bigger than normal, so fewer hands can continue.` : '';
   if (spot.kind === 'facing-open') {
-    const isBB = hero === s.bbIndex;
-    const tb = threeBetRange(spot.openerBehind, sit.inPosition);
-    const call = callOpenRange(spot.openerBehind, isBB);
+    const tb = chart.raise;
+    const call = chart.call;
     const inTb = tb.has(cls), inCall = call.has(cls);
     const callWidth = rangePercent(call);
     const concepts: ConceptId[] = isBB ? ['blind-defense'] : ['three-bet', 'position'];
+    if (oversized) concepts.push('pot-odds');
     const openerPos = spot.openerIndex !== null ? situationFor(s, spot.openerIndex).position : 'the opener';
     if (action.type === 'raise') {
-      const v: Verdict = inTb ? 'good' : pctile < 6 ? 'good' : inCall ? 'okay' : 'mistake';
+      const v: Verdict = inTb ? 'good' : pctile < 6 * spot.sizeFactor ? 'good' : inCall ? 'okay' : 'mistake';
       return {
         ...b, verdict: v, concepts: ['three-bet'],
         headline: v === 'good' ? 'Good 3-bet' : v === 'okay' ? 'Aggressive 3-bet' : 'Loose 3-bet',
-        detail: inTb ? `${cls} is a standard 3-bet against a ${openerPos} open.` : inCall ? `${cls} is usually a call here, but a 3-bet is a reasonable mix.` : `${cls} isn't strong enough to 3-bet against a ${openerPos} open and doesn't block their best hands.`,
+        detail: inTb ? `${cls} is a standard 3-bet against a ${openerPos} open.` : inCall ? `${cls} is usually a call here, but a 3-bet is a reasonable mix.` : `${cls} isn't strong enough to 3-bet against a ${openerPos} open and doesn't block their best hands.${sizeNote}`,
         kidDetail: v === 'mistake' ? 'Re-raising with this hand is risky. Folding was better.' : 'Re-raising with a strong hand is a power move!',
         better: v === 'mistake' ? 'Fold' : undefined,
       };
@@ -343,7 +350,7 @@ function reviewPreflop(s: HandState, hero: number, action: PlayerAction, sit: Si
       return {
         ...b, verdict: v, concepts,
         headline: v === 'good' ? 'Good call' : inTb ? '3-bet this one' : v === 'okay' ? 'Loose call' : 'Too loose',
-        detail: inCall ? `${cls} is a standard call against a ${openerPos} open${isBB ? ' from the big blind, where you get a discount' : ''}.` : inTb ? `${cls} plays better as a 3-bet against a ${openerPos} open.` : `${cls} is behind the hands that open from ${openerPos}. Folding saves chips.`,
+        detail: inCall ? `${cls} is a standard call against a ${openerPos} open${isBB && !oversized ? ' from the big blind, where you get a discount' : ''}.` : inTb ? `${cls} plays better as a 3-bet against a ${openerPos} open.` : `${cls} is behind the hands that open from ${openerPos}.${sizeNote} Folding saves chips.`,
         kidDetail: v === 'mistake' ? 'Their raise means a good hand. Yours is weaker. Folding was better.' : 'Good! This hand is worth seeing a flop.',
         better: v === 'good' ? undefined : inTb ? '3-bet' : 'Fold',
       };
@@ -353,22 +360,25 @@ function reviewPreflop(s: HandState, hero: number, action: PlayerAction, sit: Si
     return {
       ...b, verdict: v, concepts,
       headline: v === 'good' ? 'Good fold' : 'Too tight',
-      detail: v === 'good' ? `${cls} doesn't play well against a ${openerPos} open.` : `${cls} is a ${inTb ? '3-bet' : 'call'} against a ${openerPos} open${isBB ? '. In the big blind you\'re getting a good price' : ''}.`,
+      detail: v === 'good' ? `${cls} doesn't play well against a ${openerPos} open.${sizeNote}` : `${cls} is a ${inTb ? '3-bet' : 'call'} against a ${openerPos} open${isBB && !oversized ? '. In the big blind you\'re getting a good price' : ''}.`,
       kidDetail: v === 'good' ? 'Good fold. Their raise means a strong hand.' : 'Your hand was good enough to keep playing here!',
       better: v === 'good' ? undefined : inTb ? '3-bet' : 'Call',
     };
   }
 
   // Facing a 3-bet or more.
-  const { fourBet, call } = vs3BetRange();
-  const in4 = fourBet.has(cls), inCall = call.has(cls);
+  const in4 = chart.raise.has(cls), inCall = chart.call.has(cls);
   const concepts: ConceptId[] = ['three-bet', 'ranges'];
+  const facing = spot.raises === 2 ? '3-bet' : spot.raises === 3 ? '4-bet' : '5-bet or more';
+  const reRaise = spot.raises === 2 ? '4-bet' : spot.raises === 3 ? '5-bet' : 'raise again';
+  const coldNote = spot.cold ? ` You have ${isBB || hero === s.sbIndex ? 'only a blind' : 'nothing'} in yet and two players have shown strength, so this takes a stronger hand than calling a re-raise of your own bet.` : '';
+  const why = coldNote + sizeNote;
   if (action.type === 'raise') {
-    const v: Verdict = in4 || pctile < 3 ? 'good' : inCall ? 'okay' : 'mistake';
+    const v: Verdict = in4 ? 'good' : inCall ? 'okay' : 'mistake';
     return {
       ...b, verdict: v, concepts,
-      headline: v === 'good' ? 'Good 4-bet' : 'Risky 4-bet',
-      detail: in4 ? `${cls} is a standard 4-bet.` : `${cls} usually calls or folds facing a 3-bet. 4-betting turns it into a bluff against a strong range.`,
+      headline: v === 'good' ? 'Good re-raise' : 'Risky re-raise',
+      detail: in4 ? `${cls} is strong enough to ${reRaise} here.` : `${cls} usually ${inCall ? 'calls' : 'folds'} facing a ${facing}. Raising again turns it into a bluff against a strong range.${why}`,
       kidDetail: v === 'good' ? 'Strong hand, strong raise!' : 'That raise was too risky for this hand.',
       better: v === 'good' ? undefined : inCall ? 'Call' : 'Fold',
     };
@@ -377,19 +387,20 @@ function reviewPreflop(s: HandState, hero: number, action: PlayerAction, sit: Si
     const v: Verdict = inCall ? 'good' : in4 ? 'okay' : 'mistake';
     return {
       ...b, verdict: v, concepts,
-      headline: v === 'good' ? 'Good call' : in4 ? '4-bet this one' : 'Too loose versus a 3-bet',
-      detail: inCall ? `${cls} is strong enough to call a 3-bet.` : in4 ? `${cls} is strong enough to 4-bet for value.` : `A 3-bet range is strong. ${cls} is usually dominated by it.`,
+      headline: v === 'good' ? 'Good call' : in4 ? 'Re-raise this one' : `Too loose versus a ${facing}`,
+      detail: inCall ? `${cls} is strong enough to call a ${facing}.` : in4 ? `${cls} is strong enough to ${reRaise} for value.` : `A ${facing} range is strong. ${cls} is usually behind it.${why}`,
       kidDetail: v === 'mistake' ? 'They re-raised, so they probably have a great hand. Folding was safer.' : 'Good, this hand can keep playing.',
-      better: v === 'good' ? undefined : in4 ? '4-bet' : 'Fold',
+      better: v === 'good' ? undefined : in4 ? 'Re-raise' : 'Fold',
     };
   }
-  const v: Verdict = in4 ? 'mistake' : inCall && pctile < 5 ? 'mistake' : inCall ? 'okay' : 'good';
+  // Folding the bottom of the calling range is close; only a clear continue is a mistake to fold.
+  const v: Verdict = in4 ? 'mistake' : inCall && spot.raises === 2 && !spot.cold && pctile < 5 ? 'mistake' : inCall ? 'okay' : 'good';
   return {
     ...b, verdict: v, concepts,
-    headline: v === 'good' ? 'Good fold' : 'Too tight versus a 3-bet',
-    detail: v === 'good' ? `${cls} doesn't do well against a 3-bet range.` : `${cls} is strong enough to continue against a 3-bet.`,
+    headline: v === 'good' ? 'Good fold' : v === 'okay' ? 'A little tight' : `Too tight versus a ${facing}`,
+    detail: v === 'good' ? `${cls} doesn't do well against a ${facing} range.${why}` : `${cls} is strong enough to continue against a ${facing}.`,
     kidDetail: v === 'good' ? 'Good fold, they showed a lot of strength.' : 'Your hand was strong enough to keep going!',
-    better: v === 'good' ? undefined : in4 ? '4-bet' : 'Call',
+    better: v === 'good' ? undefined : in4 ? 'Re-raise' : 'Call',
   };
 }
 
@@ -400,7 +411,6 @@ function reviewPostflop(s: HandState, hero: number, action: PlayerAction, sit: S
   const f = analyzeHand(me.hole, s.board);
   const tex = boardTexture(s.board);
   const multiway = sit.opponents.length > 1;
-  const pot = potSize(s);
   const draw = f.draws.outs >= 8 && s.street !== 'river';
   const drawText = f.draws.flushDraw && (f.draws.openEnded || f.draws.gutshot) ? 'a flush draw plus a straight draw'
     : f.draws.flushDraw ? (f.draws.nutFlushDraw ? 'the nut flush draw' : 'a flush draw')
@@ -417,7 +427,7 @@ function reviewPostflop(s: HandState, hero: number, action: PlayerAction, sit: S
     const impliedBoost = draw && sit.effectiveBb > 30 ? 0.05 : 0;
     const exploitAdj = (vsManiac ? 0.04 : 0) - (vsNit ? 0.05 : 0);
     const effNeed = need - impliedBoost - exploitAdj;
-    const potOddsLine = `You had to call ${(sit.toCall / s.config.bb).toFixed(1)}bb into ${(pot / s.config.bb).toFixed(1)}bb, so you needed ${pct(need)}. You had ${handText}, ${eqText}.`;
+    const potOddsLine = `You had to call ${(sit.toCall / s.config.bb).toFixed(1)}bb into ${(sit.winnable / s.config.bb).toFixed(1)}bb, so you needed ${pct(need)}.${sidePotNote(sit)} You had ${handText}, ${eqText}.`;
     if (action.type === 'fold') {
       const v: Verdict = eq > effNeed + 0.15 ? 'big-mistake' : eq > effNeed + 0.06 ? 'mistake' : eq > effNeed ? 'okay' : 'good';
       const concepts: ConceptId[] = ['pot-odds'];
@@ -516,7 +526,7 @@ function reviewPostflop(s: HandState, hero: number, action: PlayerAction, sit: S
   }
 
   // Bet or raise when not facing a bet.
-  const sizeFrac = ((action.to ?? 0) - 0) / Math.max(1, pot);
+  const sizeFrac = ((action.to ?? 0) - 0) / Math.max(1, sit.pot);
   const concepts: ConceptId[] = [];
   let verdict: Verdict;
   let headline: string;

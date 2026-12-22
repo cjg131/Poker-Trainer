@@ -1,9 +1,9 @@
 import { cardToString, Card } from '../engine/cards';
-import { HandState, PlayerAction, potSize, legalActions, isDraw, isStud, upCards } from '../engine/holdem';
+import { HandState, PlayerAction, legalActions, isDraw, isStud, upCards } from '../engine/holdem';
 import { describeMain, describeLow, mainValue, lowValue, isSplit, isLowball, familyOf } from '../engine/rules';
 import { lowA5 } from '../engine/lowball';
 import { gameEquity, standardDiscard, drawsLeft } from '../engine/simulate';
-import { Situation } from '../engine/situation';
+import { Situation, sidePotNote } from '../engine/situation';
 import { ConceptId } from '../content/concepts';
 import { GameId, GAME_BY_ID, gameIdOfConfig } from '../games/registry';
 import type { DecisionReview, ReviewContext, Verdict } from './analyze';
@@ -151,7 +151,7 @@ export function reviewGameDecision(s: HandState, hero: number, action: PlayerAct
   const lowballNote = isLowball(s.config) ? ' (lowest hand wins in this game)' : '';
 
   if (sit.toCall > 0) {
-    const priceLine = `Calling ${toBb(sit.toCall)} into ${toBb(potSize(s))} needs ${pct(need)} of the pot. With ${hand}${lowballNote} you win about ${shareText}.`;
+    const priceLine = `Calling ${toBb(sit.toCall)} into ${toBb(sit.winnable)} needs ${pct(need)} of the pot.${sidePotNote(sit)} With ${hand}${lowballNote} you win about ${shareText}.`;
     if (action.type === 'fold') {
       const v: Verdict = eq > need + 0.15 ? 'big-mistake' : eq > need + 0.06 ? 'mistake' : eq > need ? 'okay' : 'good';
       return {

@@ -12,6 +12,7 @@
     "test:watch": "vitest",
     "smoke": "node scripts/smoke-browser.mjs",
     "smoke:games": "node scripts/smoke-games.mjs",
+    "smoke:offline": "node scripts/smoke-offline.mjs",
     "transcripts:fetch": "bash scripts/fetch-transcripts.sh",
     "transcripts:index": "vite-node scripts/index-transcripts.ts",
     "catalog": "python3 scripts/build-video-catalog.py",

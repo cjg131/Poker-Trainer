@@ -14,6 +14,19 @@ await page.goto('http://localhost:4173/');
 await page.fill('input[type=text]', 'Tester'); await page.click('button:has-text("Create")');
 await page.click('button:has-text("Tester")');
 
+// The coach pops up on its own shortly after a hand ends, so it can cover a button between looking and
+// clicking. A click that gets blocked is skipped and the loop looks again, instead of failing the run.
+const tryClick = (loc) => loc.click({ timeout: 2000 }).then(() => true, () => false);
+async function leaveTable() {
+  for (let i = 0; i < 10; i++) {
+    await page.waitForTimeout(400);
+    const close = page.locator('.modal button:has-text("Close")');
+    if (await close.count()) { await tryClick(close.first()); continue; }
+    if (await tryClick(page.locator('button:has-text("Leave table")'))) return;
+  }
+  throw new Error('could not leave the table');
+}
+
 async function play(game, label, want) {
   await page.click('text=Table settings');
   await page.locator('select:has(option[value="plo"])').selectOption(game);
@@ -24,23 +37,23 @@ async function play(game, label, want) {
   for (let step = 0; step < 1200 && hands < want; step++) {
     await page.waitForTimeout(200);
     const modalClose = page.locator('.modal button:has-text("Close")');
-    if (await modalClose.count()) { reviews++; if (reviews === 2) await shot(`${label}-review`); await modalClose.first().click(); continue; }
+    if (await modalClose.count()) { reviews++; if (reviews === 2) await shot(`${label}-review`); await tryClick(modalClose.first()); continue; }
     const next = page.locator('button:has-text("Next hand")');
-    if (await next.count()) { await page.waitForTimeout(300); if (await page.locator('.modal-bg').count()) continue; hands++; if (hands === 3) await shot(`${label}-table`); await next.click({ timeout: 3000 }).catch(() => { hands--; }); continue; }
+    if (await next.count()) { await page.waitForTimeout(300); if (await page.locator('.modal-bg').count()) continue; if (hands === 2) await shot(`${label}-table`); if (await tryClick(next)) hands++; continue; }
     // Busted in a no-limit game: buy back in and keep going.
     const rebuy = page.locator('button:has-text("Rebuy")');
-    if (await rebuy.count()) { await rebuy.click(); continue; }
+    if (await rebuy.count()) { await tryClick(rebuy); continue; }
     // Dealer's choice: our button, pick a game.
     const pickBtn = page.locator('.choice-grid button');
-    if (await pickBtn.count()) { picks++; if (picks === 1) await shot(`${label}-choice`); await pickBtn.nth(Math.floor(Math.random() * await pickBtn.count())).click(); continue; }
+    if (await pickBtn.count()) { if (picks === 0) await shot(`${label}-choice`); if (await tryClick(pickBtn.nth(Math.floor(Math.random() * await pickBtn.count())))) picks++; continue; }
     // Draw games: tap one or two cards, then draw (or stand pat now and then).
     if (await page.locator('.draw-bar').count()) {
       draws++;
       const cardsBtn = page.locator('.draw-card');
-      if (Math.random() < 0.8) for (let k = 0; k < 1 + Math.floor(Math.random() * 2); k++) await cardsBtn.nth(Math.floor(Math.random() * await cardsBtn.count())).click();
+      if (Math.random() < 0.8) for (let k = 0; k < 1 + Math.floor(Math.random() * 2); k++) await tryClick(cardsBtn.nth(Math.floor(Math.random() * Math.max(1, await cardsBtn.count()))));
       if (draws === 2) await shot(`${label}-draw`);
       const go = page.locator('.draw-bar button.raise:enabled');
-      if (await go.count()) await go.click(); else await page.locator('.draw-bar button.call').click();
+      if (await go.count()) await tryClick(go); else await tryClick(page.locator('.draw-bar button.call'));
       continue;
     }
     const raise = page.locator('button.raise:enabled');
@@ -48,14 +61,14 @@ async function play(game, label, want) {
     if (await call.count()) {
       if (hands === 1 && label === 'plo' && await raise.count()) { await shot('plo-action'); }
       const r = Math.random();
-      if (r < 0.2 && await raise.count()) await raise.click();
-      else if (r < 0.7 || !(await page.locator('button.fold:enabled').count())) await call.click();
-      else await page.locator('button.fold').click();
+      if (r < 0.2 && await raise.count()) await tryClick(raise);
+      else if (r < 0.7 || !(await page.locator('button.fold:enabled').count())) await tryClick(call);
+      else await tryClick(page.locator('button.fold'));
     }
   }
   const header = await page.locator('h1').first().textContent();
   console.log(label, 'hands', hands, 'reviews', reviews, 'draws', draws, 'picks', picks, 'header:', header);
-  await page.click('button:has-text("Leave table")');
+  await leaveTable();
   return { hands, header, draws, picks };
 }
 const ONLY = process.env.GAMES ? process.env.GAMES.split(',') : null;

@@ -4,7 +4,7 @@
 src/engine/     Game rules and math. No UI code.
   cards.ts        Cards as numbers 0..51, parsing, starting-hand classes
   evaluator.ts    5 to 7 card hand evaluator (one comparable number per hand)
-  holdem.ts       No-limit hold'em state machine: blinds, antes, betting, side pots
+  holdem.ts       The hand state machine for every game: blinds, antes, betting, draws, side pots
   equity.ts       Monte Carlo equity against ranges, exact heads-up equity, outs
   ranges.ts       Opening charts by seat, 3-bet / call / push-fold ranges
   features.ts     Made-hand tiers, draws, board texture
@@ -15,7 +15,7 @@ src/bots/       Bot styles and decision logic
 src/coach/      Post-hand review: grades every hero decision
 src/content/    Concepts, lessons, drills, video catalog, timestamps
 src/profiles/   Profiles, XP, stats, saving
-src/games/      Registry of games (hold'em live, others planned)
+src/games/      Registry of the 14 games and the mixed rotations
 src/ui/         React screens
 scripts/        Data generators, transcript tools, browser smoke test
 ```
@@ -29,8 +29,25 @@ or lost, and lets bots and humans share the exact same rules.
 
 **One brain for bots and coach.** The near-solver bots and the coach use the
 same opening charts, the same range-narrowing model and the same equity
-engine. If the coach says "this is a fold", the strongest bots would fold it
-too, so advice and opposition never contradict each other.
+engine. `continueRange` in `ranges.ts` is the single answer to "someone raised,
+which hands go on?", and `potOddsFor` in `holdem.ts` is the single answer to
+"what price am I getting?". Keep it that way: when each side had its own 4-bet
+rule, the coach praised calls the bots folded. They can still differ on close
+hands, because equity is estimated by random deals and bots mix their play.
+
+**Price is what you can win.** You win from each player only as much as you put
+in, so pot odds use `winnablePot`, not the whole pot. A 12bb stack facing a
+100bb shove is playing for about 25bb. A big blind ante is dead money for the
+main pot (`deadAnte`), not chips the others have to match.
+
+**Saves are never thrown away.** `load` in `profiles/store.ts` keeps a second
+copy of the last good save, sets a damaged one aside untouched, and won't write
+over it until the player chooses. Restoring a backup is stricter: it replaces
+everyone, so a file with pieces missing is refused.
+
+**Offline from the first visit.** `scripts/sw-assets.ts` writes the build's file
+list and a version into `sw.js`. Each build gets its own cache, and the old one
+is deleted when the new one is ready.
 
 **Styles bend a sound baseline.** Every bot starts from correct reasoning
 (position, range, price) and its style bends it: a nit's ranges shrink, a
@@ -44,16 +61,12 @@ taught, and it keeps the review honest: a call can be right even when it loses.
 
 ## Adding another game
 
-1. Write an engine next to `holdem.ts` with the same shape: `startHand`,
-   `legalActions`, `applyAction`, results with pots. Stud and draw games need
-   their own dealing and betting order; Omaha can reuse most of hold'em with a
-   four-card hand and a "use exactly two" evaluator.
-2. Add ranges/heuristics and a bot brain for it under `src/bots/`.
-3. Add a coach under `src/coach/` that returns the same `HandReview` shape, so
-   the review panel, profile stats and XP work unchanged.
-4. Add concepts and lessons, link the game's videos (the "How to Play" videos
-   are already in the catalog), and set its status to `ready` in
-   `src/games/registry.ts`.
+1. Describe its rules in `src/engine/rules.ts` (cards, streets, how hands
+   compare). `holdem.ts` already handles flop, stud and draw dealing.
+2. The simulation bot (`gameBrain.ts`) and coach (`gameReview.ts`) work for any
+   game the rules cover. Hold'em and plain PLO have their own, with charts.
+3. Add concepts, lessons and video links in `src/content/`.
+4. Add it to `src/games/registry.ts`. That puts it in the game picker.
 
 ## Tests
 
@@ -64,4 +77,8 @@ taught, and it keeps the review honest: a call can be right even when it loses.
 - Coach: known spots (UTG 72o open, BB fold of K9s, river value check,
   short-stack shove) get the expected grade.
 - Content: every lesson answer index, every concept video, no em dashes.
+- Service worker: run against a pretend browser (first visit, bad pages, updates).
+- Count-outs drill: 3,000 questions checked card by card.
 - `npm run smoke`: real-browser walkthrough of every screen.
+- `npm run smoke:games`: real-browser hands of the other games.
+- `npm run smoke:offline`: real-browser offline, damaged-save and restore checks.

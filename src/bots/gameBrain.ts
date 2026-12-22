@@ -1,4 +1,4 @@
-import { HandState, LegalActions, PlayerAction, potSize, isLimit, isPotLimit, isDraw } from '../engine/holdem';
+import { HandState, LegalActions, PlayerAction, potSize, potOddsFor, isLimit, isPotLimit, isDraw } from '../engine/holdem';
 import { gameEquity, standardDiscard, drawsLeft, drawKeep } from '../engine/simulate';
 import { BotConfig, STYLES } from './styles';
 import type { BotContext, BotDecision } from './brain';
@@ -53,9 +53,8 @@ export function decideGame(s: HandState, legal: LegalActions, cfg: BotConfig, ct
   const fair = 1 / live;
   const eq = gameEquity(s, i, { trials: ctx.trials ?? 160, rng: ctx.rng });
   const noise = (1 - cfg.skill) * (ctx.rng() - 0.5) * 0.12;
-  const pot = potSize(s);
   const toCall = legal.callAmount;
-  const potOdds = toCall > 0 ? toCall / (pot + toCall) : 0;
+  const potOdds = potOddsFor(s, i, toCall);
   // Thresholds are written for heads-up (fair share 0.5) and scaled to the field.
   const scale = (x: number) => fair + (x - 0.5) * 2 * fair;
   const first = s.street === s.streets[0];

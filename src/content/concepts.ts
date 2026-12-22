@@ -10,7 +10,7 @@ import timestampsJson from './timestamps.json';
  * his videos as the source to go deeper.
  *
  * Timestamps come from src/content/timestamps.json, which
- * scripts/index-transcripts.py builds by searching the video transcripts for
+ * scripts/index-transcripts.ts builds by searching the video transcripts for
  * where each concept is discussed. A video with no timestamp yet links to the start.
  */
 

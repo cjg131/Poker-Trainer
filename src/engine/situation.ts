@@ -1,4 +1,4 @@
-import { HandState, effectiveStack, potSize, toCallFor, positionName } from './holdem';
+import { HandState, effectiveStack, potSize, potOddsFor, winnablePot, toCallFor, positionName, isLimit } from './holdem';
 import { behindPreflop } from './rangeModel';
 
 /** A plain description of the decision in front of a player. Shared by bots and the coach. */
@@ -9,7 +9,9 @@ export interface Situation {
   behind: number;
   pot: number;
   toCall: number;
-  /** Share of the final pot we must put in: toCall / (pot + toCall). */
+  /** The part of the pot we can win by calling. Smaller than `pot` when a short stack faces a bigger bet. */
+  winnable: number;
+  /** Share of the final pot we must put in: toCall / (winnable + toCall). */
   potOdds: number;
   stackBb: number;
   effectiveBb: number;
@@ -25,16 +27,26 @@ export interface Situation {
 
 export type PreflopKind = 'unopened' | 'limped' | 'facing-open' | 'facing-3bet' | 'facing-4bet' | 'postflop';
 
+/** Biggest raise, as a multiple of the bet before it, that the charts are built for: open, 3-bet, 4-bet and up. */
+const NORMAL_RAISE = { open: 3.5, threeBet: 4.5, fourBet: 3 };
+
 export interface PreflopSpot {
   kind: PreflopKind;
   limpers: number;
   raises: number;
   openerIndex: number | null;
   openerBehind: number;
+  /** True when this player has not called or raised yet (a blind doesn't count), so continuing means coming in cold. */
+  cold: boolean;
+  /**
+   * How much of the normal chart still plays against this raise size: 1 for a
+   * normal raise, less for an oversized one (a 10bb open is about 0.35).
+   */
+  sizeFactor: number;
 }
 
-export function preflopSpot(s: HandState, _i?: number): PreflopSpot {
-  if (s.street !== 'preflop') return { kind: 'postflop', limpers: 0, raises: 0, openerIndex: null, openerBehind: 0 };
+export function preflopSpot(s: HandState, i: number): PreflopSpot {
+  if (s.street !== 'preflop') return { kind: 'postflop', limpers: 0, raises: 0, openerIndex: null, openerBehind: 0, cold: false, sizeFactor: 1 };
   const acts = s.history.filter((h) => h.street === 'preflop' && !h.kind.startsWith('post'));
   let raises = 0, limpers = 0, openerIndex: number | null = null;
   for (const h of acts) {
@@ -44,7 +56,30 @@ export function preflopSpot(s: HandState, _i?: number): PreflopSpot {
     } else if (h.kind === 'call' && raises === 0) limpers++;
   }
   const kind: PreflopKind = raises === 0 ? (limpers > 0 ? 'limped' : 'unopened') : raises === 1 ? 'facing-open' : raises === 2 ? 'facing-3bet' : 'facing-4bet';
-  return { kind, limpers, raises, openerIndex, openerBehind: openerIndex === null ? 0 : behindPreflop(s, openerIndex) };
+  const cold = !acts.some((h) => h.player === i && (h.kind === 'raise' || h.kind === 'bet' || h.kind === 'call'));
+  return { kind, limpers, raises, openerIndex, openerBehind: openerIndex === null ? 0 : behindPreflop(s, openerIndex), cold, sizeFactor: sizeFactor(s, acts, raises, limpers) };
+}
+
+/**
+ * The charts assume normal sizes. The more a raise costs compared with what is
+ * already out there, the better a hand has to be to continue, so shrink the
+ * chart in proportion. Limpers and callers add chips to win, so each one makes
+ * a bigger open normal. Limit raises have one fixed size and never shrink it.
+ */
+function sizeFactor(s: HandState, acts: HandState['history'], raises: number, limpers: number): number {
+  if (raises === 0 || isLimit(s)) return 1;
+  const lastRaise = acts.map((h) => h.kind === 'raise' || h.kind === 'bet').lastIndexOf(true);
+  const callers = acts.slice(lastRaise + 1).filter((h) => h.kind === 'call').length;
+  const before = Math.max(s.config.bb, acts[lastRaise].currentBetBefore);
+  const times = s.currentBet / before;
+  const normal = raises === 1 ? NORMAL_RAISE.open + limpers + callers : raises === 2 ? NORMAL_RAISE.threeBet + callers : NORMAL_RAISE.fourBet + callers;
+  return Math.min(1, normal / times);
+}
+
+/** One sentence for the coach when part of the pot is out of a short stack's reach. Empty otherwise. */
+export function sidePotNote(sit: Pick<Situation, 'pot' | 'winnable'>): string {
+  if (sit.winnable >= sit.pot) return '';
+  return ' Only part of the pot counts: with a short stack you can win from each player just what you put in yourself.';
 }
 
 export function situationFor(s: HandState, i: number): Situation {
@@ -65,7 +100,8 @@ export function situationFor(s: HandState, i: number): Situation {
     behind: behindPreflop(s, i),
     pot,
     toCall,
-    potOdds: toCall > 0 ? toCall / (pot + toCall) : 0,
+    winnable: winnablePot(s, i, toCall),
+    potOdds: potOddsFor(s, i, toCall),
     stackBb: (s.players[i].stack + s.players[i].committed) / bb,
     effectiveBb: effectiveStack(s, i) / bb,
     opponents,

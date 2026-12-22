@@ -1,7 +1,7 @@
 import { Category } from '../engine/evaluator';
 import { HandState, PlayerAction } from '../engine/holdem';
 import { describeStartingHand, ploEquity, ploFeatures, ploPercentile, ploRangeModel } from '../engine/omaha';
-import { Situation } from '../engine/situation';
+import { Situation, sidePotNote } from '../engine/situation';
 import { ploOpenShare } from '../bots/ploBrain';
 import { ConceptId } from '../content/concepts';
 import type { DecisionReview, ReviewContext, Verdict, HandReview } from './analyze';
@@ -50,7 +50,7 @@ function preflop(s: HandState, hero: number, action: PlayerAction, sit: Situatio
     return {
       ...b, verdict: v, equity: eq, potOdds: need, concepts: ['plo-nut-hands', 'pot-odds'],
       headline: v === 'good' ? 'Right decision on price' : 'Check the price',
-      detail: `You needed ${pct(need)} equity and had about ${pct(eq)} against the hands that make this raise. Omaha hands run close, so the price decides most of these.`,
+      detail: `You needed ${pct(need)} equity and had about ${pct(eq)} against the hands that make this raise.${sidePotNote(sit)} Omaha hands run close, so the price decides most of these.`,
       kidDetail: v === 'good' ? 'Good choice for the price you were getting.' : 'The math says the other choice was better here.',
     };
   }
@@ -155,7 +155,7 @@ function postflop(s: HandState, hero: number, action: PlayerAction, sit: Situati
       return {
         ...b, verdict: v, equity: eq, potOdds: need, concepts: [...concepts, 'pot-odds'],
         headline: v === 'good' ? 'Good fold' : 'Folded too much equity',
-        detail: `You had ${holding}: about ${pct(eq)} against the hands that bet like this. You needed ${pct(need)} to call.`,
+        detail: `You had ${holding}: about ${pct(eq)} against the hands that bet like this. You needed ${pct(need)} to call.${sidePotNote(sit)}`,
         kidDetail: v === 'good' ? 'Good fold. Your hand was behind.' : 'Your hand had a good chance. Calling was better.', better: v === 'good' ? undefined : 'Call',
       };
     }
@@ -166,7 +166,7 @@ function postflop(s: HandState, hero: number, action: PlayerAction, sit: Situati
       return {
         ...b, verdict: v, equity: eq, potOdds: need, concepts: [...concepts, 'pot-odds'],
         headline: verdictText(v, 'Good call', 'Call without the price'),
-        detail: `You had ${holding}: about ${pct(eq)} against their likely hands, and needed ${pct(need)}.${twoPairWarn}${nonNut}`,
+        detail: `You had ${holding}: about ${pct(eq)} against their likely hands, and needed ${pct(need)}.${sidePotNote(sit)}${twoPairWarn}${nonNut}`,
         kidDetail: verdictText(v, 'Good call. You had enough chance to win.', 'Your hand was not strong enough to call that bet.'),
         better: v === 'mistake' || v === 'big-mistake' ? 'Fold' : undefined,
       };

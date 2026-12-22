@@ -3,6 +3,8 @@ import { LESSONS, lessonsForTrack } from '../lessons';
 import { CONCEPTS, CONCEPT_BY_ID } from '../concepts';
 import { VIDEO_BY_ID } from '../videos';
 import { makeRng } from '../../engine/rng';
+import { parseCards, fullDeck } from '../../engine/cards';
+import { evaluate } from '../../engine/evaluator';
 
 describe('drills', () => {
   it.each(DRILLS.map((d) => [d.id, d] as const))('%s generates valid questions', (_id, d) => {
@@ -50,5 +52,20 @@ describe('lessons and concepts', () => {
   it('no em dashes in user-facing text', () => {
     const text = JSON.stringify([LESSONS, CONCEPTS]);
     expect(text).not.toMatch(/\u2014/);
+  });
+});
+
+describe('count-outs drill', () => {
+  it('marks the right number on every question, checked card by card', () => {
+    const drill = DRILLS.find((d) => d.id === 'count-outs')!;
+    const rng = makeRng(2026);
+    const STRAIGHT = 4 * 16 ** 5;
+    for (let i = 0; i < 3000; i++) {
+      const q = drill.make(rng);
+      const seen = [...q.cards!, ...q.board!].map((c) => parseCards(c)[0]);
+      const outs = fullDeck().filter((c) => !seen.includes(c) && evaluate([...seen, c]) >= STRAIGHT);
+      // Count only straights and flushes: a pair turning into a full house is not one of these outs.
+      expect(`${q.cards} on ${q.board}: ${q.options[q.answer]}`).toBe(`${q.cards} on ${q.board}: ${outs.length}`);
+    }
   });
 });

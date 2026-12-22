@@ -1,12 +1,21 @@
 // Offline support for the installed app.
-// Why two strategies: the page itself (index.html) is fetched network-first so a
-// new deploy shows up the next time you open the app with signal; the hashed
-// files under /assets never change once built, so they come from the cache.
-const CACHE = 'poker-trainer-v1';
-const SHELL = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+// The build fills in VERSION and ASSETS (see scripts/sw-assets.ts). On the first
+// visit the worker downloads every file the app needs, so it opens offline from
+// then on. The page itself is always fetched fresh when there is signal, so a
+// new deploy shows up the next time you open it.
+//
+// Why the version: each build gets its own cache, holding a page and the files
+// that page asks for. When a new build arrives the old cache is deleted whole,
+// so old files don't pile up and a page never pairs with the wrong files.
+const VERSION = '__VERSION__';
+const ASSETS = [/* __ASSETS__ */];
+const CACHE = `poker-trainer-${VERSION}`;
+const SHELL = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', ...ASSETS];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // 'reload' skips the browser's own cache, so a new version can't store an old page.
+  const fresh = SHELL.map((u) => new Request(u, { cache: 'reload' }));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(fresh)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
@@ -22,28 +31,15 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
 
   if (req.mode === 'navigate') {
+    // The offline page is only ever the one saved at install. Pages seen later
+    // are not stored, because they could be an error or a wifi login page.
     e.respondWith(
       fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('./', copy));
-          return res;
-        })
+        .then((res) => (res.status >= 500 ? caches.match('./').then((hit) => hit || res) : res))
         .catch(() => caches.match('./')),
     );
     return;
   }
 
-  e.respondWith(
-    caches.match(req).then((hit) =>
-      hit ||
-      fetch(req).then((res) => {
-        if (res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy));
-        }
-        return res;
-      }),
-    ),
-  );
+  e.respondWith(caches.match(req).then((hit) => hit || fetch(req)));
 });

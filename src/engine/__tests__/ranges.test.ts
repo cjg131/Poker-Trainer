@@ -1,4 +1,4 @@
-import { parseRange, openRange, rangePercent, topPercent, shovePercent, PREFLOP_ORDER, handPercentile } from '../ranges';
+import { parseRange, openRange, rangePercent, topPercent, shovePercent, PREFLOP_ORDER, handPercentile, continueRange, tighten } from '../ranges';
 import { equityVsRanges, rangeFromClasses, exactEquity, countOuts } from '../equity';
 import { parseCards } from '../cards';
 
@@ -45,5 +45,31 @@ describe('equity', () => {
   });
   it('flush draw on the turn has 9 outs vs a pair', () => {
     expect(countOuts(parseCards('AhKh'), parseCards('QcQd'), parseCards('2h7h9c3s'))).toBe(9 + 6);
+  });
+});
+
+describe('continuing against raises', () => {
+  const spot = { openerBehind: 2, inPosition: false, isBigBlind: true, cold: false, sizeFactor: 1 };
+  it('AKo ranks above the middle pairs', () => {
+    expect(handPercentile('AKo')).toBeLessThan(handPercentile('99'));
+    expect(handPercentile('AKo')).toBeLessThan(handPercentile('77'));
+  });
+  it('gets tighter with every raise, and tighter again when coming in cold', () => {
+    const width = (o: object) => { const r = continueRange({ ...spot, raises: 2, ...o }); return rangePercent(new Set([...r.raise, ...r.call])); };
+    expect(width({ raises: 1 })).toBeGreaterThan(width({ raises: 2 }));
+    expect(width({ raises: 2 })).toBeGreaterThan(width({ raises: 3 }));
+    expect(width({ raises: 2 })).toBeGreaterThan(width({ raises: 2, cold: true }));
+    expect(width({ raises: 3 })).toBeGreaterThan(width({ raises: 3, cold: true }));
+  });
+  it('shrinks against a big raise and keeps the best hands', () => {
+    const all = (f: number) => { const r = continueRange({ ...spot, raises: 1, sizeFactor: f }); return new Set([...r.raise, ...r.call]); };
+    expect(rangePercent(all(0.35))).toBeLessThan(rangePercent(all(1)) * 0.45);
+    expect(all(0.35).has('K8s')).toBe(false);
+    expect(all(0.1).has('AA')).toBe(true);
+  });
+  it('tighten leaves a range alone at full size', () => {
+    const r = parseRange('22+');
+    expect(tighten(r, 1)).toBe(r);
+    expect([...tighten(r, 0.2)]).toEqual(['AA', 'KK', 'QQ']);
   });
 });

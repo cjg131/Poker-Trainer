@@ -1,6 +1,6 @@
 import { parseCards, Card } from '../cards';
 import {
-  startHand, applyAction, legalActions, playActions, buildPots, HandConfig, HandState, positionName, IllegalActionError,
+  startHand, applyAction, legalActions, playActions, buildPots, HandConfig, HandState, positionName, IllegalActionError, winnablePot, potOddsFor, potSize,
 } from '../holdem';
 import { makeRng } from '../rng';
 
@@ -263,5 +263,73 @@ describe('limit betting', () => {
       expect(total(s)).toBe(start);
       expect(s.result!.net.reduce((a, b) => a + b, 0)).toBe(0);
     }
+  });
+});
+
+describe('what a short stack can win', () => {
+  const three = (stacks: number[], extra: Partial<HandConfig> = {}) => startHand({
+    players: stacks.map((stack, i) => ({ id: `p${i}`, name: `P${i}`, stack })), button: 0, sb: 5, bb: 10, seed: 3, ...extra,
+  });
+  it('12bb facing a 100bb shove needs 45%, not 10%', () => {
+    let s = three([1000, 1000, 120]);
+    s = playActions(s, [{ type: 'raise', to: 1000 }, { type: 'fold' }]);
+    // 110 to call. Wins 120 from the shover, 5 from the small blind and its own 10 back.
+    expect(winnablePot(s, 2, 110)).toBe(135);
+    expect(potOddsFor(s, 2, 110)).toBeCloseTo(110 / 245);
+    expect(potSize(s)).toBe(1015);
+  });
+  it('is the whole pot when stacks are even', () => {
+    const s = playActions(three([1000, 1000, 1000]), [{ type: 'raise', to: 30 }, { type: 'fold' }]);
+    expect(winnablePot(s, 2, 20)).toBe(potSize(s));
+    expect(potOddsFor(s, 2, 0)).toBe(0);
+  });
+  it('matches what the engine pays: random all-ins, antes included', () => {
+    const rng = makeRng(77);
+    let checked = 0, capped = 0;
+    for (let h = 0; h < 1500; h++) {
+      const stacks = Array.from({ length: 4 }, () => 20 + Math.floor(rng() * 400));
+      const kind = (['none', 'bb', 'each'] as const)[h % 3];
+      let s = three(stacks, { seed: h, ante: kind === 'none' ? 0 : 10, anteType: kind });
+      while (!s.complete) {
+        const l = legalActions(s)!;
+        const i = l.player;
+        const others = s.players.filter((p, j) => j !== i && !p.folded && !p.allIn && p.needsToAct).length;
+        // The last player to act calls all-in or closes the betting: the pot is now fixed.
+        if (l.canCall && others === 0 && s.players.every((p, j) => j === i || p.folded || p.allIn || p.stack === 0)) {
+          const expected = winnablePot(s, i, l.callAmount) + l.callAmount;
+          if (winnablePot(s, i, l.callAmount) < potSize(s)) capped++;
+          const done = applyAction(s, { type: 'call' });
+          const reach = done.result!.pots.filter((p) => p.eligible.includes(i)).reduce((a, p) => a + p.amount, 0);
+          // Chips the caller matched and nobody could take come straight back.
+          const back = done.result!.returned?.player === i ? done.result!.returned.amount : 0;
+          expect(reach + back).toBe(expected);
+          checked++;
+          s = done;
+          break;
+        }
+        const r = rng();
+        s = applyAction(s, r < 0.4 && (l.canRaise || l.canBet) ? { type: l.canBet ? 'bet' : 'raise', to: l.maxTo } : l.canCheck ? { type: 'check' } : r < 0.75 ? { type: 'call' } : { type: 'fold' });
+      }
+    }
+    expect(checked).toBeGreaterThan(200);
+    expect(capped).toBeGreaterThan(30);
+  });
+});
+
+describe('big blind ante at showdown', () => {
+  it('goes to the winner, not back to the big blind', () => {
+    // Button has aces, big blind has queens. Blinds 25/50 with a 50 ante, raise to 110, call, check down.
+    let s = startHand({
+      players: ['BTN', 'SB', 'BB'].map((name) => ({ id: name, name, stack: 1000 })), button: 0, sb: 25, bb: 50, ante: 50, anteType: 'bb', seed: 1,
+      presetDeck: parseCards('2cQdAs7dQhAh9h8sTc4d3h'),
+    });
+    s = playActions(s, [{ type: 'raise', to: 110 }, { type: 'fold' }, { type: 'call' }]);
+    while (!s.complete) s = applyAction(s, { type: 'check' });
+    expect(s.result!.net).toEqual([110 + 25 + 50, -25, -160]);
+    expect(s.result!.returned).toBeNull();
+  });
+  it('a big blind with only the ante left can still win the ante', () => {
+    const pots = buildPots([100, 100, 0], [false, false, false], 40);
+    expect(pots).toEqual([{ amount: 40, eligible: [0, 1, 2] }, { amount: 200, eligible: [0, 1] }]);
   });
 });

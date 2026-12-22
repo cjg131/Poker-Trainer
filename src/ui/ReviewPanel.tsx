@@ -1,9 +1,8 @@
 import { HandReview } from '../coach/analyze';
+import { streetName } from '../coach/gameReview';
 import { Cards } from './Card';
 import { ConceptPills, InsightLine, Ring, VerdictChip, scoreColor, netText } from './common';
 import { pickInsight } from '../content/insights';
-
-const STREET_LABEL: Record<string, string> = { preflop: 'Before the flop', flop: 'Flop', turn: 'Turn', river: 'River' };
 
 /** The coach's breakdown of one hand, decision by decision, laid out as a timeline. */
 export function ReviewPanel({ review, kid, onClose }: { review: HandReview; kid: boolean; onClose: () => void }) {
@@ -40,7 +39,7 @@ export function ReviewPanel({ review, kid, onClose }: { review: HandReview; kid:
           return (
             <div key={i} className={'decision dv-' + d.verdict}>
               <div className="d-head">
-                <span className="d-street">{STREET_LABEL[d.street]}</span>
+                <span className="d-street">{streetName(d.street)}</span>
                 <span className="tag">{d.position}</span>
                 {d.board.length > 0 && <Cards cards={d.board} size="xs" />}
                 <span className="spacer" />

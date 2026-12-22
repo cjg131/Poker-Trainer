@@ -141,24 +141,132 @@ function browserStorage(): Storage | null {
   }
 }
 
-export function load(storage: Pick<Storage, 'getItem'> | null = browserStorage()): AppData {
+/** The last save that opened cleanly, kept in case the main one gets damaged. */
+const BACKUP_KEY = `${KEY}.backup`;
+/** A save that would not open, kept as it was found so it can still be rescued. */
+const DAMAGED_KEY = `${KEY}.damaged`;
+
+/**
+ * What happened when the save was opened.
+ * - ok: opened normally (or there was nothing saved yet)
+ * - restored: the save was damaged, so the last good copy was used
+ * - damaged: the save was damaged and there is no good copy. `raw` is the text.
+ */
+export interface LoadResult {
+  data: AppData;
+  status: 'ok' | 'restored' | 'damaged';
+  raw?: string;
+}
+
+const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
+
+/** Copy `found` over `base`, ignoring anything missing or of the wrong kind. */
+function fill<T extends object>(base: T, found: unknown): T {
+  if (!isObject(found)) return base;
+  const out: Record<string, unknown> = { ...found };
+  for (const [k, v] of Object.entries(base)) {
+    const f = found[k];
+    const same = v === null || (typeof f === typeof v && Array.isArray(f) === Array.isArray(v) && f !== null);
+    if (f === undefined || !same) out[k] = v;
+    else if (isObject(v)) out[k] = fill(v, f);
+  }
+  return out as T;
+}
+
+/** Keep only the entries of a saved list or lookup that pass a check. */
+const keep = <T,>(o: Record<string, T>, ok: (x: T) => boolean): Record<string, T> => Object.fromEntries(Object.entries(o).filter(([, v]) => ok(v)));
+const num = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
+
+/**
+ * Turn whatever was saved into a complete profile. Missing pieces get the same
+ * defaults a new player has, so an older or partly damaged save can't leave a
+ * gap that crashes a screen. Returns null if there is no telling whose it is.
+ */
+function repairProfile(x: unknown, index: number): Profile | null {
+  if (!isObject(x) || typeof x.id !== 'string' || !x.id || typeof x.name !== 'string') return null;
+  const track = typeof x.track === 'string' && Object.hasOwn(TRACKS, x.track) ? (x.track as Track) : 'adult';
+  const p = fill({ ...newProfile(x.name, track, index), id: x.id }, { ...x, track });
+  const isReview = (r: unknown) => isObject(r) && Array.isArray(r.decisions) && Array.isArray(r.notes);
+  return {
+    ...p,
+    lessons: keep(p.lessons, (l) => isObject(l) && num(l.stars)),
+    drills: keep(p.drills, (d) => isObject(d) && num(d.best) && num(d.attempts)),
+    recentReviews: p.recentReviews.filter(isReview),
+    stats: {
+      ...p.stats,
+      sessions: p.stats.sessions.filter((l) => isObject(l) && num(l.hands)),
+      concepts: keep(p.stats.concepts as Record<string, ConceptStat>, (c) => isObject(c) && num(c.seen) && num(c.mistakes)) as Profile['stats']['concepts'],
+    },
+  };
+}
+
+/** Read save text. Returns null when it can't be trusted: not JSON, another version, or a player that can't be identified. */
+function parse(raw: string): AppData | null {
   try {
-    if (!storage) return emptyData();
-    const raw = storage.getItem(KEY);
-    if (!raw) return emptyData();
-    const d = JSON.parse(raw) as AppData;
-    if (d.version !== 1 || !Array.isArray(d.profiles)) return emptyData();
-    return d;
+    const d: unknown = JSON.parse(raw);
+    if (!isObject(d) || d.version !== 1 || !Array.isArray(d.profiles)) return null;
+    const profiles = d.profiles.map(repairProfile);
+    if (profiles.some((p) => p === null)) return null;
+    return {
+      version: 1,
+      profiles: profiles as Profile[],
+      parentPin: typeof d.parentPin === 'string' ? d.parentPin : null,
+      lastProfileId: typeof d.lastProfileId === 'string' ? d.lastProfileId : null,
+    };
   } catch {
-    return emptyData();
+    return null;
   }
 }
 
-export function save(d: AppData, storage: Pick<Storage, 'setItem'> | null = browserStorage()) {
+/**
+ * Open the save. A save that opens is copied to the backup slot. One that
+ * doesn't is set aside untouched and the backup is used instead, so a damaged
+ * file never turns into an empty one.
+ */
+export function load(storage: Pick<Storage, 'getItem' | 'setItem'> | null = browserStorage()): LoadResult {
+  let raw: string | null = null;
+  let backup: string | null = null;
   try {
-    storage?.setItem(KEY, JSON.stringify(d));
+    raw = storage?.getItem(KEY) ?? null;
+    backup = storage?.getItem(BACKUP_KEY) ?? null;
   } catch {
-    // Storage full or blocked (private mode). The app keeps working in memory.
+    // Storage blocked: carry on in memory.
+  }
+  if (!raw) return { data: emptyData(), status: 'ok' };
+  const data = parse(raw);
+  if (data) {
+    // An empty save is never worth keeping over a backup that has players in it.
+    if (data.profiles.length) write(storage, BACKUP_KEY, raw);
+    return { data, status: 'ok' };
+  }
+  const kept = write(storage, DAMAGED_KEY, raw);
+  const good = backup ? parse(backup) : null;
+  // Only carry on (and save over the main slot) once the damaged text is safely set aside.
+  if (good && kept) return { data: good, status: 'restored', raw };
+  return { data: good ?? emptyData(), status: 'damaged', raw };
+}
+
+function write(storage: Pick<Storage, 'setItem'> | null, key: string, text: string): boolean {
+  try {
+    if (!storage) return false;
+    storage.setItem(key, text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Save everything. Returns false when the browser refused (storage full or blocked) so the app can say so. */
+export function save(d: AppData, storage: Pick<Storage, 'setItem'> | null = browserStorage()): boolean {
+  return write(storage, KEY, JSON.stringify(d));
+}
+
+/** The saved text exactly as stored, for the recovery screen. */
+export function rawSave(storage: Pick<Storage, 'getItem'> | null = browserStorage()): string | null {
+  try {
+    return storage?.getItem(KEY) ?? null;
+  } catch {
+    return null;
   }
 }
 
@@ -246,8 +354,27 @@ export function exportData(d: AppData): string {
   return JSON.stringify(d, null, 2);
 }
 
+/**
+ * Read a backup the parent pasted in. This is stricter than opening the save on
+ * this device: restoring replaces everyone here, so a file with pieces missing
+ * is refused with the reason instead of being patched up.
+ */
 export function importData(text: string): AppData {
-  const d = JSON.parse(text) as AppData;
-  if (d.version !== 1 || !Array.isArray(d.profiles)) throw new Error('Not a trainer backup file');
-  return d;
+  let d: unknown;
+  try {
+    d = JSON.parse(text);
+  } catch {
+    throw new Error('That backup is incomplete or not a backup. Copy the whole file and try again. Nothing was changed.');
+  }
+  if (!isObject(d) || d.version !== 1 || !Array.isArray(d.profiles)) throw new Error('That is not a Poker Trainer backup. Nothing was changed.');
+  if (!d.profiles.length) throw new Error('That backup has no players in it. Nothing was changed.');
+  for (const p of d.profiles as unknown[]) {
+    const who = isObject(p) && typeof p.name === 'string' ? p.name : 'a player';
+    const missing = !isObject(p) || typeof p.id !== 'string' || typeof p.name !== 'string' || !Object.hasOwn(TRACKS, String(p.track))
+      || !num(p.xp) || !isObject(p.settings) || !isObject(p.stats) || !isObject(p.lessons) || !isObject(p.drills);
+    if (missing) throw new Error(`That backup is missing part of ${who}'s progress. Nothing was changed.`);
+  }
+  const data = parse(text);
+  if (!data) throw new Error('That backup could not be read. Nothing was changed.');
+  return data;
 }

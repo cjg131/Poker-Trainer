@@ -80,14 +80,20 @@ export function openRange(behind: number): Set<string> {
 /**
  * All 169 hands ordered from best to worst for preflop play. Hands are first
  * tiered by the tightest chart they appear in (so suited connectors rank above
- * weak offsuit kings, the way they play), then sorted by raw equity.
+ * weak offsuit kings, the way they play), then sorted by raw equity. The best
+ * nine hands are listed by hand.
  */
+const PREMIUM = ['AA', 'KK', 'QQ', 'AKs', 'JJ', 'AKo', 'TT', 'AQs', '99'];
 export const PREFLOP_ORDER: string[] = (() => {
+  // The very top is set by hand. Equity against a random hand overrates middle
+  // pairs: 77 beats AKo there, but against the hands that raise and re-raise
+  // AKo does far better, and this order decides who continues in big pots.
   const tierOf = (cls: string) => {
     for (const b of [8, 7, 6, 5, 4, 3, 2, 1]) if (RFI[b].has(cls)) return 8 - b;
     return 9;
   };
-  return allHandClasses().sort((a, b) => tierOf(a) - tierOf(b) || equityVsRandom(b) - equityVsRandom(a));
+  const rest = allHandClasses().filter((c) => !PREMIUM.includes(c));
+  return PREMIUM.concat(rest.sort((a, b) => tierOf(a) - tierOf(b) || equityVsRandom(b) - equityVsRandom(a)));
 })();
 
 const COMBOS = (cls: string) => (cls.length === 2 ? 6 : cls[2] === 's' ? 4 : 12);
@@ -150,6 +156,67 @@ export function vs3BetRange(): { fourBet: Set<string>; call: Set<string> } {
   return {
     fourBet: parseRange('KK+, AKs, A5s'),
     call: parseRange('JJ-QQ, TT-77, AQs-AJs, KQs, KJs, QJs, JTs, T9s, AKo, AQo'),
+  };
+}
+
+/** Continue range facing a 4-bet or more. Only the top of the 3-betting hands can go on. */
+export function vs4BetRange(): { raise: Set<string>; call: Set<string> } {
+  return { raise: parseRange('QQ+, AKs, AKo'), call: parseRange('JJ-TT, AQs') };
+}
+
+/**
+ * Coming in cold against a raise and a re-raise. Two players have shown
+ * strength, you have nothing invested, and the first raiser can still raise
+ * again, so this is much tighter than calling a 3-bet to your own raise.
+ */
+export function coldRange(raises: number): { raise: Set<string>; call: Set<string> } {
+  return raises >= 3
+    ? { raise: parseRange('KK+, AKs'), call: parseRange('QQ, AKo') }
+    : { raise: parseRange('QQ+, AKs, AKo'), call: parseRange('JJ-TT, AQs') };
+}
+
+/** Keep only the best `factor` share of a range, best hands first. */
+export function tighten(range: Set<string>, factor: number): Set<string> {
+  if (factor >= 1) return range;
+  let total = 0;
+  for (const c of range) total += COMBOS(c);
+  const out = new Set<string>();
+  let n = 0;
+  for (const c of PREFLOP_ORDER) {
+    if (n >= total * factor) break;
+    if (!range.has(c)) continue;
+    out.add(c);
+    n += COMBOS(c);
+  }
+  return out;
+}
+
+/**
+ * The one place that answers "someone raised, which hands go on?". The bots
+ * and the coach both call this, so they can't disagree about a chart. It picks
+ * the chart for the number of raises, uses the cold chart when the player has
+ * nothing in yet, and shrinks both halves when the raise is oversized.
+ */
+export function continueRange(o: {
+  raises: number; openerBehind: number; inPosition: boolean; isBigBlind: boolean; cold: boolean; sizeFactor: number; limit?: boolean;
+}): { raise: Set<string>; call: Set<string> } {
+  let raise: Set<string>, call: Set<string>;
+  if (o.raises <= 1) {
+    raise = threeBetRange(o.openerBehind, o.inPosition);
+    call = callOpenRange(o.openerBehind, o.isBigBlind);
+  } else if (o.cold) ({ raise, call } = coldRange(o.raises));
+  // Another limit raise costs one more fixed bet, so the 3-bet chart still fits.
+  else if (o.raises >= 3 && !o.limit) ({ raise, call } = vs4BetRange());
+  else {
+    const c = vs3BetRange();
+    raise = c.fourBet; call = c.call;
+  }
+  if (o.sizeFactor >= 1) return { raise, call };
+  const keep = tighten(new Set([...raise, ...call]), o.sizeFactor);
+  const tightRaise = tighten(raise, o.sizeFactor);
+  return {
+    raise: tightRaise,
+    call: new Set([...keep].filter((c) => call.has(c) || !tightRaise.has(c))),
   };
 }
 

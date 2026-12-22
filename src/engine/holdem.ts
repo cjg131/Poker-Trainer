@@ -68,6 +68,12 @@ export interface PlayerState {
   committed: number;
   /** Chips put in this hand, antes included. Drives side pots. */
   totalCommitted: number;
+  /**
+   * The part of totalCommitted that is a big blind ante. One player posts it for
+   * the whole table, so it belongs to the main pot and never counts as chips
+   * the other players have to match.
+   */
+  deadAnte: number;
   needsToAct: boolean;
   /** True once this player acted since the last full raise. Blocks re-raising after an incomplete all-in raise. */
   actedSinceFullRaise: boolean;
@@ -216,6 +222,25 @@ const clone = (s: HandState): HandState => ({
 
 export const potSize = (s: HandState): number => s.players.reduce((a, p) => a + p.totalCommitted, 0);
 
+/**
+ * The part of the pot player i can win by putting in `call` more chips.
+ *
+ * You can only win from each player as much as you put in yourself. A 12bb
+ * stack calling a 100bb shove plays for 12bb from everyone, and the rest is a
+ * side pot for the others. Pot odds have to use this number, or short stacks
+ * look like they are getting a far better price than they are.
+ */
+export function winnablePot(s: HandState, i: number, call: number): number {
+  const live = (p: PlayerState) => p.totalCommitted - p.deadAnte;
+  const cap = live(s.players[i]) + call;
+  return s.players.reduce((a, p) => a + p.deadAnte + Math.min(live(p), cap), 0);
+}
+
+/** Share of the final pot a call has to win to break even: call / (what you can win + call). */
+export function potOddsFor(s: HandState, i: number, call: number): number {
+  return call > 0 ? call / (winnablePot(s, i, call) + call) : 0;
+}
+
 const nextIndex = (s: HandState, from: number) => (from + 1) % s.players.length;
 
 export function liveCount(s: HandState): number {
@@ -307,6 +332,7 @@ export function startHand(config: HandConfig): HandState {
       allIn: false,
       committed: 0,
       totalCommitted: 0,
+      deadAnte: 0,
       needsToAct: true,
       actedSinceFullRaise: false,
       up: [],
@@ -345,6 +371,7 @@ export function startHand(config: HandConfig): HandState {
       const a = Math.min(ante, p.stack);
       p.stack -= a;
       p.totalCommitted += a;
+      if (anteType === 'bb') p.deadAnte = a;
       if (p.stack === 0) p.allIn = true;
       record(s, i, 'post-ante', before, a);
     }
@@ -653,10 +680,14 @@ function awardUncontested(s: HandState) {
   };
 }
 
-/** Split the pot into a main pot and side pots by contribution level. */
-export function buildPots(contrib: number[], folded: boolean[]): { amount: number; eligible: number[] }[] {
+/**
+ * Split the pot into a main pot and side pots by contribution level. `dead`
+ * is a big blind ante: it goes to the main pot, for everyone still in.
+ */
+export function buildPots(contrib: number[], folded: boolean[], dead = 0): { amount: number; eligible: number[] }[] {
   const levels = Array.from(new Set(contrib.filter((c) => c > 0))).sort((a, b) => a - b);
   const pots: { amount: number; eligible: number[] }[] = [];
+  if (dead > 0) pots.push({ amount: dead, eligible: folded.map((f, i) => (f ? -1 : i)).filter((i) => i >= 0) });
   let prev = 0;
   for (const L of levels) {
     let amount = 0;
@@ -673,9 +704,9 @@ export function buildPots(contrib: number[], folded: boolean[]): { amount: numbe
 }
 
 function showdown(s: HandState) {
-  const contrib = s.players.map((p) => p.totalCommitted);
+  const contrib = s.players.map((p) => p.totalCommitted - p.deadAnte);
   const folded = s.players.map((p) => p.folded);
-  const raw = buildPots(contrib, folded);
+  const raw = buildPots(contrib, folded, s.players.reduce((a, p) => a + p.deadAnte, 0));
   const scores = s.players.map((p) => (p.folded ? -Infinity : handValue(s, p.hole, s.board)));
   const split = isSplit(s.config);
   const lows = s.players.map((p) => (p.folded || !split ? -1 : lowValue(s.config, p.hole, s.board)));
