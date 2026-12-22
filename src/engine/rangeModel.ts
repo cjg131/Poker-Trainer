@@ -2,7 +2,7 @@ import { Card, combosForClass } from './cards';
 import { Range } from './equity';
 import { comboStrength } from './features';
 import { HandState, Street, STREETS, isLimit } from './holdem';
-import { openRange, topPercent, callOpenRange, threeBetRange, limitReraise, rangePercent } from './ranges';
+import { openRange, topPercent, callOpenRange, threeBetRange, limitReraise, limitBigBlind, rangePercent } from './ranges';
 
 /**
  * Opponent range model: "what hands does this player probably have?"
@@ -52,30 +52,34 @@ export function preflopRange(s: HandState, v: number): { classes: Map<string, nu
         if (raisesBefore === 0) behindAtOpen = behindPreflop(s, v);
       } else if (h.kind === 'call') {
         myLast = raisesBefore === 0 ? 'limp' : raisesBefore === 1 ? 'call-open' : 'call-3bet';
-        if (raisesBefore >= 1) behindAtOpen = openerBehind(s);
       } else if (h.kind === 'check') myLast = 'bb-check';
       first ??= myLast;
       raisesFaced = raisesBefore;
     }
     if (h.kind === 'raise' || h.kind === 'bet') raisesBefore++;
   }
+  // The limit big blind plays its own chart: a wide call and a raise with no bluffs in it.
+  const ob = openerBehind(s);
+  const limitBB = isLimit(s) && isBB ? limitBigBlind(ob) : null;
+  const threeBets = limitBB?.raise ?? threeBetRange(ob, true);
+  const openCalls = limitBB?.call ?? callOpenRange(ob, isBB);
   // In limit one more small bet folds nobody out, so a call after being in keeps
   // everything the player came in with, less the hands that would have raised again.
-  if (isLimit(s) && myLast === '4bet+') return { classes: weighted(limitReraise(raisesFaced, openerBehind(s))), story: 'Raised again: big pairs and the best aces, since a bluff can\'t work for one more small bet' };
+  if (isLimit(s) && myLast === '4bet+') return { classes: weighted(limitReraise(raisesFaced, ob)), story: 'Raised again: big pairs and the best aces, since a bluff can\'t work for one more small bet' };
   if (isLimit(s) && raisesFaced > 0 && first !== myLast && (myLast === 'call-3bet' || myLast === 'call-open')) {
     const m = first === 'open' ? weighted(openRange(behindPreflop(s, v)))
-      : first === '3bet' ? weighted(threeBetRange(openerBehind(s), true))
-      : first === 'call-open' ? weighted(callOpenRange(openerBehind(s), isBB))
+      : first === '3bet' ? weighted(threeBets)
+      : first === 'call-open' ? weighted(openCalls)
       : weighted(topPercent(55));
-    for (const c of limitReraise(Math.max(2, raisesFaced), openerBehind(s))) if (m.has(c)) m.set(c, 0.25);
+    for (const c of limitReraise(Math.max(2, raisesFaced), ob)) if (m.has(c)) m.set(c, 0.25);
     return { classes: m, story: 'Called one more small bet: nearly every hand they came in with' };
   }
   switch (myLast) {
     case 'open': return { classes: weighted(openRange(behindAtOpen)), story: 'Opened: a standard raising range for that seat' };
-    case '3bet': return { classes: weighted(threeBetRange(openerBehind(s), true)), story: '3-bet: strong hands plus a few bluffs' };
+    case '3bet': return { classes: weighted(threeBets), story: limitBB ? '3-bet from the big blind: strong hands, since nobody folds to it in limit' : '3-bet: strong hands plus a few bluffs' };
     case '4bet+': return { classes: weighted(topPercent(3.5)), story: '4-bet or more: mostly premium pairs and AK' };
     case 'call-open': {
-      const m = weighted(callOpenRange(behindAtOpen, isBB));
+      const m = weighted(openCalls);
       return { classes: m, story: isBB ? 'Defended the big blind: a wide range' : 'Flat called a raise: medium pairs, suited hands, broadways' };
     }
     case 'call-3bet': return { classes: weighted(topPercent(9)), story: 'Called a 3-bet: strong but not premium hands' };

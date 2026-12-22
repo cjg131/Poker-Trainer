@@ -151,6 +151,36 @@ export function callOpenRange(openerBehind: number, isBigBlind: boolean): Set<st
   return parseRange(openerBehind <= 3 ? vsLate : vsEarly);
 }
 
+/**
+ * The limit big blind against one raise. It owes one small bet to win at least
+ * three and a half, so it needs 22% equity (25% against a small blind raise)
+ * no matter who raised. Every hand has that on paper. These charts keep the ones
+ * that still get there after losing part of their share to playing the later
+ * streets, which is why suited and connected cards go further than bare high cards.
+ */
+const LIMIT_BB_CALL: [minBehind: number, text: string][] = [
+  // Full ring, first seats
+  [7, '22+, A2s+, K5s+, Q8s+, J8s+, T8s+, 97s+, 86s+, 76s, 65s, 54s, A9o+, KTo+, QJo'],
+  // 6-max under the gun
+  [5, '22+, A2s+, K2s+, Q6s+, J7s+, T7s+, 96s+, 86s+, 75s+, 64s+, 54s, A7o+, A5o, K9o+, QTo+, JTo'],
+  // Hijack and cutoff
+  [3, '22+, A2s+, K2s+, Q2s+, J5s+, T6s+, 95s+, 85s+, 74s+, 63s+, 53s+, 43s, A2o+, K7o+, Q9o+, J9o+, T9o, 98o'],
+  // Button
+  [2, '22+, A2s+, K2s+, Q2s+, J2s+, T3s+, 94s+, 84s+, 73s+, 63s+, 52s+, 42s+, 32s, A2o+, K4o+, Q7o+, J8o+, T8o+, 97o+, 87o, 76o'],
+  // Small blind: the big blind acts last after the flop
+  [1, '22+, A2s+, K2s+, Q2s+, J2s+, T4s+, 94s+, 84s+, 73s+, 63s+, 53s+, 43s, A2o+, K2o+, Q4o+, J7o+, T7o+, 97o+, 87o, 76o'],
+];
+
+/**
+ * Raise with hands that are ahead of the opener, call with the rest that have
+ * the price. No bluff raises: an opener in limit never folds to one more bet.
+ */
+export function limitBigBlind(openerBehind: number): { raise: Set<string>; call: Set<string> } {
+  const raise = parseRange(openerBehind >= 7 ? 'TT+, AKs, AKo' : openerBehind >= 5 ? '99+, AJs+, AQo+' : openerBehind >= 3 ? '99+, ATs+, KQs, AQo+' : '88+, A9s+, KJs+, ATo+, KQo');
+  const text = (LIMIT_BB_CALL.find(([min]) => openerBehind >= min) ?? LIMIT_BB_CALL[LIMIT_BB_CALL.length - 1])[1];
+  return { raise, call: new Set([...parseRange(text)].filter((c) => !raise.has(c))) };
+}
+
 /** Continue range facing a 3-bet: 4-bet value plus calls. */
 export function vs3BetRange(): { fourBet: Set<string>; call: Set<string> } {
   return {
@@ -189,7 +219,7 @@ export function limitReraise(raises: number, openerBehind: number): Set<string> 
 /**
  * Limit answers to a re-raise. A call is a small fixed price against a pot that
  * already holds several bets, so what matters is how many small bets are owed:
- *  - One more, already in: the call needs about 13% equity against a 3-bet and
+ *  - One more, already in: the call needs 13 to 15% equity against a 3-bet and
  *    10% against a cap. Even the worst hands have 19% or more, so never fold.
  *  - Two more, already in: about 16% with two strong hands to beat. The better
  *    third of hands gets there after allowing for playing on out of position.
@@ -228,7 +258,7 @@ export function tighten(range: Set<string>, factor: number): Set<string> {
  * and the coach both call this, so they can't disagree about a chart. It picks
  * the chart for the number of raises, uses the cold chart when the player has
  * nothing in yet, and shrinks both halves when the raise is oversized. Limit
- * has its own answers once a player is in or the pot has been re-raised.
+ * has its own answers for the big blind, for anyone already in, and for re-raises.
  */
 export function continueRange(o: {
   raises: number; openerBehind: number; inPosition: boolean; isBigBlind: boolean; cold: boolean; sizeFactor: number; limit?: boolean;
@@ -238,6 +268,7 @@ export function continueRange(o: {
   let raise: Set<string>, call: Set<string>;
   const owed = o.betsOwed ?? 1;
   if (o.limit && o.raises >= 2) return limitRange(o.raises, o.openerBehind, o.cold, o.isBigBlind, owed);
+  if (o.limit && o.isBigBlind && o.cold) return limitBigBlind(o.openerBehind);
   if (o.raises <= 1) {
     raise = threeBetRange(o.openerBehind, o.inPosition);
     call = callOpenRange(o.openerBehind, o.isBigBlind);

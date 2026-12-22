@@ -34,7 +34,9 @@ which hands go on?", and `potOddsFor` in `holdem.ts` is the single answer to
 "what price am I getting?". Keep it that way: when each side had its own 4-bet
 rule, the coach praised calls the bots folded. Limit gets its own answers
 inside the same function (`limitRange`): one more small bet is so cheap that a
-player already in never folds to it, and nobody re-raises as a bluff. They can still differ on close
+player already in never folds to it, and nobody re-raises as a bluff. The limit big blind has its
+own chart too (`limitBigBlind`), because it pays one small bet to win at least
+three and a half. They can still differ on close
 hands, because equity is estimated by random deals and bots mix their play.
 
 **Price is what you can win.** You win from each player only as much as you put

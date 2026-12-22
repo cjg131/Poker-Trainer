@@ -1,4 +1,4 @@
-import { parseRange, openRange, rangePercent, topPercent, shovePercent, PREFLOP_ORDER, handPercentile, continueRange, tighten, limitReraise, threeBetRange } from '../ranges';
+import { parseRange, openRange, rangePercent, topPercent, shovePercent, PREFLOP_ORDER, handPercentile, continueRange, tighten, limitReraise, limitBigBlind, threeBetRange } from '../ranges';
 import { allHandClasses, combosForClass } from '../cards';
 import { equityVsRanges, rangeFromClasses, exactEquity, countOuts } from '../equity';
 import { parseCards } from '../cards';
@@ -94,7 +94,7 @@ describe('limit re-raises', () => {
     expect(at({ cold: true, isBigBlind: true, betsOwed: 2 }).has('AQo')).toBe(true);
   });
   const range = (cs: Set<string>) => { const combos = [...cs].flatMap((c) => combosForClass(c)); return { combos, weights: combos.map(() => 1) }; };
-  const eq = (cls: string, vs: Set<string>) => equityVsRanges(combosForClass(cls)[0], [], [range(vs)], { trials: 600, seed: 5 }).equity;
+  const eq = (cls: string, vs: Set<string>, trials = 600) => equityVsRanges(combosForClass(cls)[0], [], [range(vs)], { trials, seed: 5 }).equity;
   it('the math holds: every hand has the price, even winning well under its share', () => {
     // 1 more to win 6.5 (3-bet) or 8.5 (cap), against the tightest range that does it.
     // Real opens play fine at 65% of their share; hands that should never have come in get 75%.
@@ -107,5 +107,24 @@ describe('limit re-raises', () => {
   });
   it('raises again only with hands that are ahead of the 3-bettor', () => {
     for (const behind of [2, 3, 5]) for (const c of limitReraise(2, behind)) expect(eq(c, threeBetRange(behind, true)), `${c} ${behind}`).toBeGreaterThan(0.47);
+  });
+  it('the big blind defends much wider than in no-limit, and wider the later the raise comes', () => {
+    const bb = (openerBehind: number, limit: boolean) => rangePercent(at({ raises: 1, openerBehind, isBigBlind: true, cold: true, limit }));
+    const widths = [8, 5, 3, 2, 1].map((b) => bb(b, true));
+    expect([...widths].sort((x, y) => x - y)).toEqual(widths);
+    for (const b of [8, 5, 3, 2, 1]) expect(bb(b, true), `${b}`).toBeGreaterThan(bb(b, false));
+    expect(at({ raises: 1, openerBehind: 2, isBigBlind: true, cold: true }).has('72o')).toBe(false);
+  });
+  it('every big blind call has the price with room to spare, and every raise is ahead', () => {
+    for (const b of [8, 5, 3, 2, 1]) {
+      const { raise, call } = limitBigBlind(b);
+      const need = b === 1 ? 1 / 4 : 1 / 4.5; // 1 more to win 3 from the small blind, 3.5 from anyone else
+      // Playing hands out, the closest calls lose less than folding does, so 80% of a hand's share is a fair test.
+      for (const c of call) expect(eq(c, openRange(b), 1500) * 0.8, `${c} ${b}`).toBeGreaterThan(need);
+      for (const c of raise) expect(eq(c, openRange(b), 5000), `${c} ${b}`).toBeGreaterThan(0.5);
+    }
+  });
+  it('still never folds for one more bet when it is the big blind that re-raised', () => {
+    for (const b of [8, 5, 3, 2]) for (const c of openRange(b)) expect(eq(c, limitBigBlind(b).raise, 1500) * 0.7, `${c} ${b}`).toBeGreaterThan(1 / 6.5);
   });
 });

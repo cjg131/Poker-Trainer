@@ -354,4 +354,28 @@ describe('limit re-raises', () => {
     expect(classes.get('AA')).toBeLessThan(1);
     expect(classes.has('72o')).toBe(false);
   });
+  /** The cutoff (seat 5) opens and it folds to hero in the big blind (seat 2). */
+  const bigBlind = (hole: string, extra = lim) => {
+    const holes = H.slice(); holes[2] = hole;
+    return playActions(table(holes, '2h3h4h5s6s', 2, extra), [f, f, { type: 'raise', to: extra === lim ? 4 : 5 }, f, f]);
+  };
+  it.each(['Kd4d', 'Ad5c', 'Jc7c'])('%s in the big blind calls a single limit raise, for the coach and the bot', (hole) => {
+    const s = bigBlind(hole);
+    expect(review(s, 2, { type: 'call' }).verdict).toBe('good');
+    expect(review(s, 2, f).better).toBe('Call');
+    expect(solver(s)).toBe('call');
+    expect(solver(bigBlind(hole, {}))).toBe('fold'); // no-limit is unchanged
+  });
+  it('junk in the big blind still folds, and strong hands raise', () => {
+    expect(solver(bigBlind('7c2d'))).toBe('fold');
+    expect(review(bigBlind('7c2d'), 2, f).verdict).toBe('good');
+    expect(solver(bigBlind('AhKc'))).toBe('raise');
+    expect(solver(bigBlind('7s6s'))).toBe('call'); // no bluff raises
+  });
+  it('reads the limit big blind as holding a wide range', () => {
+    const s = applyAction(bigBlind('Kd4d'), { type: 'call' });
+    const c = preflopRange(s, 2).classes;
+    expect(c.has('K4s')).toBe(true);
+    expect(c.has('AA')).toBe(false);
+  });
 });
