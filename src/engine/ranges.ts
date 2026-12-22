@@ -175,6 +175,38 @@ export function coldRange(raises: number): { raise: Set<string>; call: Set<strin
     : { raise: parseRange('QQ+, AKs, AKo'), call: parseRange('JJ-TT, AQs') };
 }
 
+/**
+ * Re-raising for value in limit. Nobody folds for one more small bet, so a
+ * bluff re-raise can't work and only hands that beat the re-raiser's range more
+ * than half the time put in another bet. `raises` counts the raises so far.
+ */
+export function limitReraise(raises: number, openerBehind: number): Set<string> {
+  if (raises >= 4) return parseRange('AA');
+  if (raises === 3 || openerBehind >= 5) return parseRange('KK+');
+  return parseRange(openerBehind >= 3 ? 'QQ+, AKs' : 'TT+, AQs+, AKo');
+}
+
+/**
+ * Limit answers to a re-raise. A call is a small fixed price against a pot that
+ * already holds several bets, so what matters is how many small bets are owed:
+ *  - One more, already in: the call needs about 13% equity against a 3-bet and
+ *    10% against a cap. Even the worst hands have 19% or more, so never fold.
+ *  - Two more, already in: about 16% with two strong hands to beat. The better
+ *    third of hands gets there after allowing for playing on out of position.
+ *  - Coming in cold: still tight. Only the big blind, who owes one bet less than
+ *    anyone else, adds a few hands, and only when the first raise came late.
+ */
+function limitRange(raises: number, openerBehind: number, cold: boolean, isBigBlind: boolean, betsOwed: number): { raise: Set<string>; call: Set<string> } {
+  if (cold) {
+    const r = coldRange(raises);
+    if (isBigBlind && raises === 2 && openerBehind <= 4) parseRange('99-88, AJs, KQs, AQo').forEach((c) => r.call.add(c));
+    return r;
+  }
+  const raise = limitReraise(raises, openerBehind);
+  const pool = betsOwed <= 1 ? topPercent(100) : topPercent(34);
+  return { raise, call: new Set([...pool].filter((c) => !raise.has(c))) };
+}
+
 /** Keep only the best `factor` share of a range, best hands first. */
 export function tighten(range: Set<string>, factor: number): Set<string> {
   if (factor >= 1) return range;
@@ -195,18 +227,24 @@ export function tighten(range: Set<string>, factor: number): Set<string> {
  * The one place that answers "someone raised, which hands go on?". The bots
  * and the coach both call this, so they can't disagree about a chart. It picks
  * the chart for the number of raises, uses the cold chart when the player has
- * nothing in yet, and shrinks both halves when the raise is oversized.
+ * nothing in yet, and shrinks both halves when the raise is oversized. Limit
+ * has its own answers once a player is in or the pot has been re-raised.
  */
 export function continueRange(o: {
   raises: number; openerBehind: number; inPosition: boolean; isBigBlind: boolean; cold: boolean; sizeFactor: number; limit?: boolean;
+  /** Small bets still owed to call. Only limit uses it. */
+  betsOwed?: number;
 }): { raise: Set<string>; call: Set<string> } {
   let raise: Set<string>, call: Set<string>;
+  const owed = o.betsOwed ?? 1;
+  if (o.limit && o.raises >= 2) return limitRange(o.raises, o.openerBehind, o.cold, o.isBigBlind, owed);
   if (o.raises <= 1) {
     raise = threeBetRange(o.openerBehind, o.inPosition);
     call = callOpenRange(o.openerBehind, o.isBigBlind);
+    // A limper in limit owes one small bet too, so the same rule holds: never fold.
+    if (o.limit && !o.cold && owed <= 1) call = new Set([...topPercent(100)].filter((c) => !raise.has(c)));
   } else if (o.cold) ({ raise, call } = coldRange(o.raises));
-  // Another limit raise costs one more fixed bet, so the 3-bet chart still fits.
-  else if (o.raises >= 3 && !o.limit) ({ raise, call } = vs4BetRange());
+  else if (o.raises >= 3) ({ raise, call } = vs4BetRange());
   else {
     const c = vs3BetRange();
     raise = c.fourBet; call = c.call;

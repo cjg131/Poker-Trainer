@@ -1,8 +1,8 @@
 import { Card, combosForClass } from './cards';
 import { Range } from './equity';
 import { comboStrength } from './features';
-import { HandState, Street, STREETS } from './holdem';
-import { openRange, topPercent, callOpenRange, threeBetRange, rangePercent } from './ranges';
+import { HandState, Street, STREETS, isLimit } from './holdem';
+import { openRange, topPercent, callOpenRange, threeBetRange, limitReraise, rangePercent } from './ranges';
 
 /**
  * Opponent range model: "what hands does this player probably have?"
@@ -41,6 +41,9 @@ export function preflopRange(s: HandState, v: number): { classes: Map<string, nu
   let raisesBefore = 0;
   let myLast: string | null = null;
   let behindAtOpen = 0;
+  /** How this player first came in, and how many raises were in before their last action. */
+  let first: string | null = null;
+  let raisesFaced = 0;
   const isBB = v === s.bbIndex;
   for (const h of pre) {
     if (h.player === v) {
@@ -51,8 +54,21 @@ export function preflopRange(s: HandState, v: number): { classes: Map<string, nu
         myLast = raisesBefore === 0 ? 'limp' : raisesBefore === 1 ? 'call-open' : 'call-3bet';
         if (raisesBefore >= 1) behindAtOpen = openerBehind(s);
       } else if (h.kind === 'check') myLast = 'bb-check';
+      first ??= myLast;
+      raisesFaced = raisesBefore;
     }
     if (h.kind === 'raise' || h.kind === 'bet') raisesBefore++;
+  }
+  // In limit one more small bet folds nobody out, so a call after being in keeps
+  // everything the player came in with, less the hands that would have raised again.
+  if (isLimit(s) && myLast === '4bet+') return { classes: weighted(limitReraise(raisesFaced, openerBehind(s))), story: 'Raised again: big pairs and the best aces, since a bluff can\'t work for one more small bet' };
+  if (isLimit(s) && raisesFaced > 0 && first !== myLast && (myLast === 'call-3bet' || myLast === 'call-open')) {
+    const m = first === 'open' ? weighted(openRange(behindPreflop(s, v)))
+      : first === '3bet' ? weighted(threeBetRange(openerBehind(s), true))
+      : first === 'call-open' ? weighted(callOpenRange(openerBehind(s), isBB))
+      : weighted(topPercent(55));
+    for (const c of limitReraise(Math.max(2, raisesFaced), openerBehind(s))) if (m.has(c)) m.set(c, 0.25);
+    return { classes: m, story: 'Called one more small bet: nearly every hand they came in with' };
   }
   switch (myLast) {
     case 'open': return { classes: weighted(openRange(behindAtOpen)), story: 'Opened: a standard raising range for that seat' };

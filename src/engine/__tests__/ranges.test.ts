@@ -1,4 +1,5 @@
-import { parseRange, openRange, rangePercent, topPercent, shovePercent, PREFLOP_ORDER, handPercentile, continueRange, tighten } from '../ranges';
+import { parseRange, openRange, rangePercent, topPercent, shovePercent, PREFLOP_ORDER, handPercentile, continueRange, tighten, limitReraise, threeBetRange } from '../ranges';
+import { allHandClasses, combosForClass } from '../cards';
 import { equityVsRanges, rangeFromClasses, exactEquity, countOuts } from '../equity';
 import { parseCards } from '../cards';
 
@@ -71,5 +72,40 @@ describe('continuing against raises', () => {
     const r = parseRange('22+');
     expect(tighten(r, 1)).toBe(r);
     expect([...tighten(r, 0.2)]).toEqual(['AA', 'KK', 'QQ']);
+  });
+});
+
+describe('limit re-raises', () => {
+  const at = (o: object) => {
+    const r = continueRange({ raises: 2, openerBehind: 3, inPosition: false, isBigBlind: false, cold: false, sizeFactor: 1, limit: true, betsOwed: 1, ...o });
+    return new Set([...r.raise, ...r.call]);
+  };
+  it('never folds for one more small bet', () => {
+    expect(at({}).size).toBe(169);
+    expect(at({ raises: 3 }).size).toBe(169);
+    expect(at({ raises: 1 }).size).toBe(169); // limped, then someone raised
+    expect(at({ limit: false }).size).toBeLessThan(40);
+  });
+  it('two more bets still folds the junk, and coming in cold stays tight', () => {
+    expect(at({ betsOwed: 2 }).has('72o')).toBe(false);
+    expect(at({ betsOwed: 2 }).has('JTs')).toBe(true);
+    expect(rangePercent(at({ cold: true, betsOwed: 3 }))).toBeLessThan(6);
+    expect(rangePercent(at({ cold: true, isBigBlind: true, betsOwed: 2 }))).toBeLessThan(10);
+    expect(at({ cold: true, isBigBlind: true, betsOwed: 2 }).has('AQo')).toBe(true);
+  });
+  const range = (cs: Set<string>) => { const combos = [...cs].flatMap((c) => combosForClass(c)); return { combos, weights: combos.map(() => 1) }; };
+  const eq = (cls: string, vs: Set<string>) => equityVsRanges(combosForClass(cls)[0], [], [range(vs)], { trials: 600, seed: 5 }).equity;
+  it('the math holds: every hand has the price, even winning well under its share', () => {
+    // 1 more to win 6.5 (3-bet) or 8.5 (cap), against the tightest range that does it.
+    // Real opens play fine at 65% of their share; hands that should never have come in get 75%.
+    const opens = openRange(8);
+    for (const c of allHandClasses()) {
+      const share = opens.has(c) ? 0.65 : 0.75;
+      expect(eq(c, threeBetRange(8, true)) * share, c).toBeGreaterThan(1 / 7.5);
+      expect(eq(c, limitReraise(2, 2)) * share, c).toBeGreaterThan(1 / 9.5);
+    }
+  });
+  it('raises again only with hands that are ahead of the 3-bettor', () => {
+    for (const behind of [2, 3, 5]) for (const c of limitReraise(2, behind)) expect(eq(c, threeBetRange(behind, true)), `${c} ${behind}`).toBeGreaterThan(0.47);
   });
 });

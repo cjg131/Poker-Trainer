@@ -38,6 +38,8 @@ export interface PreflopSpot {
   openerBehind: number;
   /** True when this player has not called or raised yet (a blind doesn't count), so continuing means coming in cold. */
   cold: boolean;
+  /** What it costs to call, in big blinds. In limit that is the number of small bets owed. */
+  betsOwed: number;
   /**
    * How much of the normal chart still plays against this raise size: 1 for a
    * normal raise, less for an oversized one (a 10bb open is about 0.35).
@@ -46,7 +48,7 @@ export interface PreflopSpot {
 }
 
 export function preflopSpot(s: HandState, i: number): PreflopSpot {
-  if (s.street !== 'preflop') return { kind: 'postflop', limpers: 0, raises: 0, openerIndex: null, openerBehind: 0, cold: false, sizeFactor: 1 };
+  if (s.street !== 'preflop') return { kind: 'postflop', limpers: 0, raises: 0, openerIndex: null, openerBehind: 0, cold: false, betsOwed: 0, sizeFactor: 1 };
   const acts = s.history.filter((h) => h.street === 'preflop' && !h.kind.startsWith('post'));
   let raises = 0, limpers = 0, openerIndex: number | null = null;
   for (const h of acts) {
@@ -57,7 +59,7 @@ export function preflopSpot(s: HandState, i: number): PreflopSpot {
   }
   const kind: PreflopKind = raises === 0 ? (limpers > 0 ? 'limped' : 'unopened') : raises === 1 ? 'facing-open' : raises === 2 ? 'facing-3bet' : 'facing-4bet';
   const cold = !acts.some((h) => h.player === i && (h.kind === 'raise' || h.kind === 'bet' || h.kind === 'call'));
-  return { kind, limpers, raises, openerIndex, openerBehind: openerIndex === null ? 0 : behindPreflop(s, openerIndex), cold, sizeFactor: sizeFactor(s, acts, raises, limpers) };
+  return { kind, limpers, raises, openerIndex, openerBehind: openerIndex === null ? 0 : behindPreflop(s, openerIndex), cold, betsOwed: toCallFor(s, i) / s.config.bb, sizeFactor: sizeFactor(s, acts, raises, limpers) };
 }
 
 /**

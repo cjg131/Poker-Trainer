@@ -327,6 +327,22 @@ function reviewPreflop(s: HandState, hero: number, action: PlayerAction, sit: Si
   const chart = continueRange({ ...spot, inPosition: sit.inPosition, isBigBlind: isBB, limit: isLimit(s) });
   const oversized = spot.sizeFactor < 1;
   const sizeNote = oversized ? ` They made it ${+(s.currentBet / s.config.bb).toFixed(1)}bb, much bigger than normal, so fewer hands can continue.` : '';
+  // Limit, already in, one more small bet to call: the pot is offering so much that no hand should fold.
+  if (isLimit(s) && !spot.cold && spot.betsOwed <= 1 && action.type !== 'raise') {
+    const need = sit.potOdds;
+    const wantsRaise = chart.raise.has(cls) && legal.canRaise;
+    const price = `It costs one more small bet to win ${+(sit.winnable / s.config.bb).toFixed(1)}, so you need only ${pct(need)} equity.`;
+    const folded = action.type === 'fold';
+    // Folding a weak hand gives up less, so it is graded more gently.
+    const v: Verdict = folded ? (pctile < 50 ? 'mistake' : 'okay') : wantsRaise ? 'okay' : 'good';
+    return {
+      ...b, verdict: v, potOdds: need, concepts: ['pot-odds', 'limit-basics'],
+      headline: folded ? 'Never fold for one more bet' : wantsRaise ? 'Raise this one again' : 'Good call',
+      detail: wantsRaise ? `${cls} is ahead of most hands that raise here, so put in another bet for value.` : `${price} Even weak hands win more often than that, so once you're in, call.`,
+      kidDetail: folded ? 'It only cost a little more to stay in, and the pot was big. Calling was better!' : wantsRaise ? 'Good hand! You could have raised again.' : 'Good! A small price for a big pot.',
+      better: v === 'good' ? undefined : wantsRaise ? 'Raise' : 'Call',
+    };
+  }
   if (spot.kind === 'facing-open') {
     const tb = chart.raise;
     const call = chart.call;
@@ -367,10 +383,13 @@ function reviewPreflop(s: HandState, hero: number, action: PlayerAction, sit: Si
   }
 
   // Facing a 3-bet or more.
-  const in4 = chart.raise.has(cls), inCall = chart.call.has(cls);
+  // When raising again isn't allowed (limit's cap, or a short all-in), a raising hand is simply a call.
+  const wants4 = chart.raise.has(cls);
+  const in4 = wants4 && legal.canRaise, inCall = chart.call.has(cls) || (wants4 && !legal.canRaise);
   const concepts: ConceptId[] = ['three-bet', 'ranges'];
-  const facing = spot.raises === 2 ? '3-bet' : spot.raises === 3 ? '4-bet' : '5-bet or more';
-  const reRaise = spot.raises === 2 ? '4-bet' : spot.raises === 3 ? '5-bet' : 'raise again';
+  const capGame = isLimit(s) && s.players.length > 2;
+  const facing = spot.raises === 2 ? '3-bet' : capGame ? 'capped pot' : spot.raises === 3 ? '4-bet' : '5-bet or more';
+  const reRaise = spot.raises === 2 ? (capGame ? 'cap it' : '4-bet') : spot.raises === 3 ? '5-bet' : 'raise again';
   const coldNote = spot.cold ? ` You have ${isBB || hero === s.sbIndex ? 'only a blind' : 'nothing'} in yet and two players have shown strength, so this takes a stronger hand than calling a re-raise of your own bet.` : '';
   const why = coldNote + sizeNote;
   if (action.type === 'raise') {
@@ -378,7 +397,7 @@ function reviewPreflop(s: HandState, hero: number, action: PlayerAction, sit: Si
     return {
       ...b, verdict: v, concepts,
       headline: v === 'good' ? 'Good re-raise' : 'Risky re-raise',
-      detail: in4 ? `${cls} is strong enough to ${reRaise} here.` : `${cls} usually ${inCall ? 'calls' : 'folds'} facing a ${facing}. Raising again turns it into a bluff against a strong range.${why}`,
+      detail: in4 ? `${cls} is strong enough to ${reRaise} here.` : `${cls} usually ${inCall ? 'calls' : 'folds'} facing a ${facing}. ${isLimit(s) ? 'Nobody folds for one more small bet, so raise again only with hands that are ahead.' : 'Raising again turns it into a bluff against a strong range.'}${why}`,
       kidDetail: v === 'good' ? 'Strong hand, strong raise!' : 'That raise was too risky for this hand.',
       better: v === 'good' ? undefined : inCall ? 'Call' : 'Fold',
     };
@@ -394,7 +413,7 @@ function reviewPreflop(s: HandState, hero: number, action: PlayerAction, sit: Si
     };
   }
   // Folding the bottom of the calling range is close; only a clear continue is a mistake to fold.
-  const v: Verdict = in4 ? 'mistake' : inCall && spot.raises === 2 && !spot.cold && pctile < 5 ? 'mistake' : inCall ? 'okay' : 'good';
+  const v: Verdict = wants4 ? 'mistake' : inCall && spot.raises === 2 && !spot.cold && pctile < 5 ? 'mistake' : inCall ? 'okay' : 'good';
   return {
     ...b, verdict: v, concepts,
     headline: v === 'good' ? 'Good fold' : v === 'okay' ? 'A little tight' : `Too tight versus a ${facing}`,

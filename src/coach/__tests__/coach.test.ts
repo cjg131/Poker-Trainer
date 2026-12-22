@@ -5,6 +5,7 @@ import { decide } from '../../bots/brain';
 import { BotConfig } from '../../bots/styles';
 import { makeRng } from '../../engine/rng';
 import { situationFor } from '../../engine/situation';
+import { preflopRange } from '../../engine/rangeModel';
 
 /** 6-max table, hero at `heroIdx`, button at seat 0 unless given. Holes listed by seat. */
 function table(holes: string[], board: string, heroIdx: number, extra: Partial<HandConfig> = {}): HandState {
@@ -270,12 +271,12 @@ describe('big preflop pots', () => {
   });
 });
 
-it('the coach never calls a solver bot\'s chart play a mistake when someone has raised', () => {
+it.each(['no-limit', 'limit'] as const)('the coach never calls a solver bot\'s chart play a mistake when someone has raised (%s)', (structure) => {
   const rng = makeRng(9);
   const bot = { style: 'solver', skill: 1 } as BotConfig;
   let graded = 0;
   for (let hand = 0; hand < 1200; hand++) {
-    let s = startHand({ players: Array.from({ length: 6 }, (_, i) => ({ id: `p${i}`, name: `P${i}`, stack: 200, isHero: i === 0 })), button: hand % 6, sb: 1, bb: 2, seed: hand });
+    let s = startHand({ players: Array.from({ length: 6 }, (_, i) => ({ id: `p${i}`, name: `P${i}`, stack: 200, isHero: i === 0 })), button: hand % 6, sb: 1, bb: 2, seed: hand, structure });
     while (!s.complete && s.street === 'preflop') {
       const i = s.toAct!;
       const a = decide(s, bot, { tournament: false, rng, trials: 60 }).action;
@@ -298,4 +299,59 @@ it('a big stack shoving on short stacks counts as a shove, not a small raise', (
   const r = reviewDecision(s, 0, { type: 'raise', to: 16 }, { tournament: true, trials: 400 });
   expect(r.headline).toBe('Correct shove');
   expect(r.verdict).toBe('good');
+});
+
+describe('limit re-raises', () => {
+  const lim = { structure: 'limit' } as Partial<HandConfig>;
+  const solver = (s: HandState) => decide(s, { style: 'solver', skill: 1 } as BotConfig, { tournament: false, rng: makeRng(4), trials: 100 }).action.type;
+  const review = (s: HandState, hero: number, a: PlayerAction) => reviewDecision(s, hero, a, { tournament: false, trials: 100 });
+  const f: PlayerAction = { type: 'fold' };
+  /** Hero opens under the gun (seat 3), the button 3-bets, the blinds fold. */
+  const threeBet = (hole: string, extra = lim) => {
+    const holes = H.slice(); holes[3] = hole;
+    const [open, re] = extra === lim ? [4, 6] : [5, 16];
+    return playActions(table(holes, '2h3h4h5s6s', 3, extra), [{ type: 'raise', to: open }, f, f, { type: 'raise', to: re }, f, f]);
+  };
+  it.each(['KhJd', '6h5h', 'As4s', '9d8d'])('%s: folding a raise to a 3-bet is wrong in limit, for the coach and the bot', (hole) => {
+    const s = threeBet(hole);
+    const fold = review(s, 3, f);
+    expect(fold.verdict).toBe('mistake');
+    expect(fold.better).toBe('Call');
+    expect(fold.potOdds).toBeCloseTo(2 / 15); // 2 to call, 13 in the pot
+    expect(review(s, 3, { type: 'call' }).verdict).toBe('good');
+    expect(solver(s)).toBe('call');
+  });
+  it('the same hand still folds to a no-limit 3-bet', () => {
+    const s = threeBet('KhJd', {});
+    expect(review(s, 3, f).verdict).toBe('good');
+    expect(solver(s)).toBe('fold');
+  });
+  it('raises again for value, never as a bluff', () => {
+    expect(solver(threeBet('AhAd'))).toBe('raise');
+    expect(review(threeBet('AhAd'), 3, { type: 'call' }).better).toBe('Raise');
+    expect(solver(threeBet('Ah5h'))).toBe('call');
+    expect(review(threeBet('Ah5h'), 3, { type: 'raise', to: 8 }).better).toBe('Call');
+  });
+  it('once the betting is capped, aces just call and the coach does not ask for a raise', () => {
+    const holes = H.slice(); holes[0] = 'AsAc';
+    const s = playActions(table(holes, '2h3h4h5s6s', 0, lim), [{ type: 'raise', to: 4 }, f, f, { type: 'raise', to: 6 }, f, f, { type: 'raise', to: 8 }]);
+    const r = review(s, 0, { type: 'call' });
+    expect(r.verdict).toBe('good');
+    expect(r.better).toBeUndefined();
+    expect(solver(s)).toBe('call');
+  });
+  it('coming in cold for three bets is still a fold with a middling hand', () => {
+    const holes = H.slice(); holes[0] = 'KdJd';
+    const s = playActions(table(holes, '2h3h4h5s6s', 0, lim), [{ type: 'raise', to: 4 }, { type: 'raise', to: 6 }, f]);
+    expect(review(s, 0, { type: 'call' }).verdict).toBe('mistake');
+    expect(solver(s)).toBe('fold');
+  });
+  it('reads a caller as holding the hands they came in with', () => {
+    const s = applyAction(threeBet('KhJd'), { type: 'call' });
+    const classes = preflopRange(s, 3).classes;
+    expect(classes.has('KJo')).toBe(true);
+    expect(classes.has('76s')).toBe(true);
+    expect(classes.get('AA')).toBeLessThan(1);
+    expect(classes.has('72o')).toBe(false);
+  });
 });
